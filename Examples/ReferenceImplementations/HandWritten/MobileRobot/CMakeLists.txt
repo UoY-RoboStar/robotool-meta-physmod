@@ -8,7 +8,7 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 find_package(Eigen3 REQUIRED)
 find_package(Threads REQUIRED)
 
-set(DMODEL_DIR "/home/arjunbadyal/RoboStar/DigitalTwins_RoboSim/mobileRobot/dmodelFMU/adapted_C"
+set(DMODEL_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src"
     CACHE PATH "Path to mobile robot adapted_C d-model sources")
 
 if (NOT EXISTS "${DMODEL_DIR}/CacheConsM.c")

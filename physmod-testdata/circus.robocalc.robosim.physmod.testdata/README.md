@@ -13,8 +13,7 @@ testdata/
 ├── integration/
 │   ├── T3/ ...                 # eqnComp integration data
 │   ├── T4/ ...                 # guidedChoice integration data
-│   ├── T5/ ...                 # sourceCodeGen integration data
-│   └── pipeline/ ...           # End-to-end pipeline data (T3->T4->T5)
+│   └── T5/ ...                 # sourceCodeGen integration data
 ```
 
 ## Coverage Criteria (C1-C5)
@@ -22,8 +21,8 @@ testdata/
 | Criterion | Description | Test data evidence |
 | --- | --- | --- |
 | C1 Unit coverage | every algorithm has at least one test covering normal, boundary, and error cases | `testdata/unit/T3/`, `testdata/unit/T4/`, `testdata/unit/T5/` |
-| C2 Integration coverage | end-to-end pipeline tests validate generated artifacts | `testdata/integration/T3/`, `testdata/integration/T4/`, `testdata/integration/T5/`, `testdata/integration/pipeline/` |
-| C3 Formulation coverage | SKO, Featherstone, and CGA formulations are exercised | `testdata/integration/T3/RobotExamples/`, `testdata/integration/T5/Acrobot/`, `testdata/integration/pipeline/RobotExamples/` |
+| C2 Integration coverage | end-to-end pipeline tests validate generated artifacts | `testdata/integration/T3/`, `testdata/integration/T4/`, `testdata/integration/T5/` |
+| C3 Formulation coverage | SKO, Featherstone, and CGA formulations are exercised | `testdata/integration/T3/RobotExamples/`, `testdata/integration/T5/Acrobot/` |
 | C4 Topology coverage | serial, tree, and closed-chain topologies are exercised | `testdata/integration/T3/RobotExamples/`, `testdata/integration/T3/ClosedChain/`, `testdata/integration/T4/ClosedChain/` |
 | C5 P-model coverage | PhysMod metamodel elements are exercised | `testdata/integration/T3/metamodelCoverage/` |
 
@@ -31,9 +30,9 @@ testdata/
 
 | Formulation | Techniques | Robot examples |
 | --- | --- | --- |
-| SKO | T3, T4, T5, Pipeline | SimpleArm, Acrobot, AcrobotControlled, MobileRobot, ClosedChain |
-| Featherstone | T3, T5, Pipeline | Acrobot |
-| CGA | T3, T5, Pipeline | Acrobot |
+| SKO | T3, T4, T5 | SimpleArm, Acrobot, AcrobotControlled, MobileRobot, ClosedChain |
+| Featherstone | T3, T5 | Acrobot |
+| CGA | T3, T5 | Acrobot |
 
 ## Topology Coverage Summary
 
@@ -50,7 +49,6 @@ testdata/
 | T3 | eqnComp | 117 | 9 | 126 | `testdata/unit/T3/`, `testdata/integration/T3/` |
 | T4 | guidedChoice | 101 | 31 | 132 | `testdata/unit/T4/`, `testdata/integration/T4/` |
 | T5 | sourceCodeGen | 12 | 26 | 38 | `testdata/unit/T5/`, `testdata/integration/T5/` |
-| Pipeline | T3->T4->T5 | - | 13 | 13 | `testdata/integration/pipeline/` |
 
 ## Detailed Test Data Tables
 
@@ -59,7 +57,6 @@ testdata/
 | T3 eqnComp | [T3 unit data](testdata/unit/T3/README.md) | [T3 integration data](testdata/integration/T3/README.md) |
 | T4 guidedChoice | [T4 unit data](testdata/unit/T4/README.md) | [T4 integration data](testdata/integration/T4/README.md) |
 | T5 sourceCodeGen | [T5 unit data](testdata/unit/T5/README.md) | [T5 integration data](testdata/integration/T5/README.md) |
-| Pipeline | - | [Pipeline data](testdata/integration/pipeline/README.md) |
 
 
 ## How To Run Tests

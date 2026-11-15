@@ -19,8 +19,7 @@ from pydrake.systems.framework import DiagramBuilder
 SHOULDER_Z = -0.2
 LINK1_LENGTH = 1.0
 LINK2_LENGTH = 2.0
-DEFAULT_DIR = (Path(__file__).resolve().parents[4] / "physmod-testdata" / "circus.robocalc.robosim.physmod.testdata"
-               / "testdata" / "integration" / "T5" / "Acrobot" / "SKO" / "standalone_visualisation")
+DEFAULT_DIR = Path(__file__).resolve().parent
 
 
 def build(damping):
