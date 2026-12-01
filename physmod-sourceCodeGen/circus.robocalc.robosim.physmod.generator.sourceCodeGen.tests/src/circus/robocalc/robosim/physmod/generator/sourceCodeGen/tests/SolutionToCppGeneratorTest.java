@@ -138,6 +138,7 @@ public class SolutionToCppGeneratorTest {
     @Test
     public void testCustomStructs() throws Exception {
         runSubfolderGenerationTest("datatypes", "custom_struct");
+        runSubfolderGenerationTest("datatypes", "enums");
     }
     
     // ============= FUNCTION TESTS =============

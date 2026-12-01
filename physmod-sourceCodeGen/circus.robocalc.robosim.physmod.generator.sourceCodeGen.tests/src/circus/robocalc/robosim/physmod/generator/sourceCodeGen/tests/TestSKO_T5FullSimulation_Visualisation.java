@@ -67,6 +67,7 @@ public class TestSKO_T5FullSimulation_Visualisation {
         "object1_entity.hpp",
         "object2_entity.hpp",
         "platform_mapping.h",
+        "platform_mapping_adapter.cpp",
         "world_engine.cpp",
         "world_mapping.cpp",
         "world_mapping.h",
@@ -129,10 +130,9 @@ public class TestSKO_T5FullSimulation_Visualisation {
             Files.createDirectories(tempStage2Src);
             writeT5Outputs(files, tempStage1, tempStage2Src);
 
-            Path expectedStage2Src = fullSimulationRoot().resolve("expected").resolve("stage2").resolve("src");
-            Path expectedManualSrc = fullSimulationRoot().resolve("expected").resolve("manual").resolve("src");
+            Path expectedManualSrc = testdataRoot().resolve("fullSimulation_visualisation").resolve("expected").resolve("manual").resolve("src");
 
-            assertStage2MatchesExpected(tempStage2Src, expectedStage2Src, STAGE2_GENERATED_FILES);
+            assertStage2MatchesExpected(tempStage2Src, STAGE2_GENERATED_FILES);
 
             String orchestratorStub = Files.readString(tempStage2Src.resolve("orchestrator.cpp"));
             assertTrue(orchestratorStub.contains(TODO_MARKER), "Generated orchestrator stub missing TODO marker");
@@ -140,7 +140,7 @@ public class TestSKO_T5FullSimulation_Visualisation {
             Path manualSrc = tempDir.resolve("manual").resolve("src");
             Path manualBuild = tempDir.resolve("manual").resolve("build");
             Path manualLog = manualBuild.resolve("pmh_velocity_log_our_implementation.csv");
-            Path expectedCsv = fullSimulationRoot().resolve("expected").resolve("pmh_velocity_log_expected.csv");
+            Path expectedCsv = testdataRoot().resolve("fullSimulation_visualisation").resolve("expected").resolve("pmh_velocity_log_expected.csv");
 
             Files.createDirectories(manualSrc);
             Files.createDirectories(manualBuild);
@@ -225,7 +225,7 @@ public class TestSKO_T5FullSimulation_Visualisation {
         }
     }
 
-    private void assertStage2MatchesExpected(Path actualDir, Path expectedDir, List<String> expectedFiles) throws IOException {
+    private void assertStage2MatchesExpected(Path actualDir, List<String> expectedFiles) throws IOException {
         List<String> actualFiles = listRelativeFiles(actualDir);
         // Tolerate optional stub header if present
         actualFiles.remove("meshcat_stub.hpp");
@@ -279,7 +279,7 @@ public class TestSKO_T5FullSimulation_Visualisation {
     }
 
     private void copyHarnessTemplates(Path manualSrc, Path manualBuild) throws IOException {
-        Path cmakeTemplate = fullSimulationRoot().resolve("manual").resolve("CMakeLists.txt");
+        Path cmakeTemplate = testdataRoot().resolve("fullSimulation_visualisation").resolve("manual").resolve("CMakeLists.txt");
         assertTrue(Files.exists(cmakeTemplate), "Missing expected harness CMakeLists.txt");
         Path manualDir = manualBuild.getParent();
         Files.copy(cmakeTemplate, manualDir.resolve("CMakeLists.txt"), StandardCopyOption.REPLACE_EXISTING);

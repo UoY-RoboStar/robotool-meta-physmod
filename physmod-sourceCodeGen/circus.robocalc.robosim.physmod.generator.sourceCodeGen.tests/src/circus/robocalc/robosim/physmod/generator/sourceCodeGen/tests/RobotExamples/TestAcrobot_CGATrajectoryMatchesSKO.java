@@ -20,7 +20,7 @@ import org.eclipse.xtext.generator.InMemoryFileSystemAccess;
 import org.eclipse.xtext.testing.InjectWith;
 import org.eclipse.xtext.testing.extensions.InjectionExtension;
 import org.eclipse.xtext.testing.util.ParseHelper;
-import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -62,11 +62,10 @@ public class TestAcrobot_CGATrajectoryMatchesSKO {
     private static final Path CGA_TESTDATA_PROJECT_PATH =
         TestData.path("integration/T5/Acrobot/CGA/standalone_visualisation");
 
-    @Disabled("Requires pipeline output / CMake / missing testdata")
+    @Tag("generator-backlog")
     @Test
     public void testCgaTrajectoryMatchesSko() throws Exception {
-        Path skoSlnRefPath = resolveSkoPipelineSlnRef();
-        assertTrue(Files.exists(skoSlnRefPath), "Missing SKO pipeline slnRef: " + skoSlnRefPath);
+        Path skoSlnRefPath = InputCheck.valid(TestData.path("integration/T5/Acrobot/SKO/standalone_visualisation/input/acrobot_gravity_only.slnRef"));
 
         Path cgaSlnRefPath = InputCheck.valid(cgaStandaloneRoot().resolve("input").resolve("acrobot_cga.slnRef"));
         assertTrue(Files.exists(cgaSlnRefPath), "Missing CGA slnRef: " + cgaSlnRefPath);
@@ -471,10 +470,6 @@ public class TestAcrobot_CGATrajectoryMatchesSKO {
 
     private static Path cgaStandaloneRoot() {
         return CGA_TESTDATA_PROJECT_PATH;
-    }
-
-    private static Path resolveSkoPipelineSlnRef() throws IOException {
-        return TestData.path("integration/pipeline/RobotExamples/acrobot/temp/T4/guidedChoice_GENERATORAcrobot.slnRef");
     }
 
     private static void restoreProperty(String key, String value) {

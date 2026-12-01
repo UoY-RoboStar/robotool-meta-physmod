@@ -14,6 +14,58 @@
 // MANUAL: orchestrator bridge needs d-model interface API
 #include "dmodel_interface.h"
 
+/* macOS does not provide POSIX pthread barriers. */
+#ifdef __APPLE__
+typedef struct {
+	pthread_mutex_t mutex;
+	pthread_cond_t condition;
+	unsigned int count;
+	unsigned int waiting;
+	unsigned int generation;
+} robosim_barrier_t;
+
+static int robosim_barrier_init(robosim_barrier_t *barrier, unsigned int count) {
+	int result = pthread_mutex_init(&barrier->mutex, NULL);
+	if (result != 0) return result;
+	result = pthread_cond_init(&barrier->condition, NULL);
+	if (result != 0) {
+		pthread_mutex_destroy(&barrier->mutex);
+		return result;
+	}
+	barrier->count = count;
+	barrier->waiting = 0;
+	barrier->generation = 0;
+	return 0;
+}
+
+static int robosim_barrier_wait(robosim_barrier_t *barrier) {
+	pthread_mutex_lock(&barrier->mutex);
+	unsigned int generation = barrier->generation;
+	if (++barrier->waiting == barrier->count) {
+		barrier->waiting = 0;
+		barrier->generation++;
+		pthread_cond_broadcast(&barrier->condition);
+		pthread_mutex_unlock(&barrier->mutex);
+		return 1;
+	}
+	while (generation == barrier->generation) {
+		pthread_cond_wait(&barrier->condition, &barrier->mutex);
+	}
+	pthread_mutex_unlock(&barrier->mutex);
+	return 0;
+}
+#else
+typedef pthread_barrier_t robosim_barrier_t;
+
+static int robosim_barrier_init(robosim_barrier_t *barrier, unsigned int count) {
+	return pthread_barrier_init(barrier, NULL, count);
+}
+
+static int robosim_barrier_wait(robosim_barrier_t *barrier) {
+	return pthread_barrier_wait(barrier);
+}
+#endif
+
 #define DEBUG
 
 #ifdef DEBUG
@@ -1017,27 +1069,27 @@ struct stm_ref0_inputstate {
 };
 
 typedef struct {
-	pthread_barrier_t can_write, can_read;
+	robosim_barrier_t can_write, can_read;
 	C_ctrl_ref0_input_Enum value;
 } C_ctrl_ref0_input_Enum_Channel;
 typedef struct {
-	pthread_barrier_t can_write, can_read;
+	robosim_barrier_t can_write, can_read;
 	M_PickPlace_input_Enum value;
 } M_PickPlace_input_Enum_Channel;
 typedef struct {
-	pthread_barrier_t can_write, can_read;
+	robosim_barrier_t can_write, can_read;
 	C_ctrl_ref0_output_Enum value;
 } C_ctrl_ref0_output_Enum_Channel;
 typedef struct {
-	pthread_barrier_t can_write, can_read;
+	robosim_barrier_t can_write, can_read;
 	stm_ref0_output_Enum value;
 } stm_ref0_output_Enum_Channel;
 typedef struct {
-	pthread_barrier_t can_write, can_read;
+	robosim_barrier_t can_write, can_read;
 	stm_ref0_input_Enum value;
 } stm_ref0_input_Enum_Channel;
 typedef struct {
-	pthread_barrier_t can_write, can_read;
+	robosim_barrier_t can_write, can_read;
 	M_PickPlace_output_Enum value;
 } M_PickPlace_output_Enum_Channel;
 
@@ -1080,9 +1132,9 @@ void *control(void *arg) {
 				EventData event;
 
 				if (!registerRead(&input_type, &event, sizeof(event))) {
-					pthread_barrier_wait(&start_PickPlace->can_write);
+					robosim_barrier_wait(&start_PickPlace->can_write);
 					start_PickPlace->value = create_M_PickPlace_input__terminate_();
-					pthread_barrier_wait(&start_PickPlace->can_read);
+					robosim_barrier_wait(&start_PickPlace->can_read);
 					{
 						char _s0[256];
 						sprintf(_s0, "%s", "Engine terminated. Final cycle will run before this program ends.");
@@ -1100,9 +1152,9 @@ void *control(void *arg) {
 						sprintf(_s0, "%s%s", "Engine sent detectObject: ", event.occurred ? "true" : "false");
 						printf("%s\n", _s0);
 					}
-					pthread_barrier_wait(&start_PickPlace->can_write);
+					robosim_barrier_wait(&start_PickPlace->can_write);
 					start_PickPlace->value = create_M_PickPlace_input_detectObject(event.occurred);
-					pthread_barrier_wait(&start_PickPlace->can_read);
+					robosim_barrier_wait(&start_PickPlace->can_read);
 					break;
 
 					case INPUT_DETECT_GOAL:
@@ -1111,22 +1163,22 @@ void *control(void *arg) {
 						sprintf(_s0, "%s%s", "Engine sent detectGoal: ", event.occurred ? "true" : "false");
 						printf("%s\n", _s0);
 					}
-					pthread_barrier_wait(&start_PickPlace->can_write);
+					robosim_barrier_wait(&start_PickPlace->can_write);
 					start_PickPlace->value = create_M_PickPlace_input_detectGoal(event.occurred);
-					pthread_barrier_wait(&start_PickPlace->can_read);
+					robosim_barrier_wait(&start_PickPlace->can_read);
 					break;
 
 					case INPUT_DONE:
-					pthread_barrier_wait(&start_PickPlace->can_write);
+					robosim_barrier_wait(&start_PickPlace->can_write);
 					start_PickPlace->value = create_M_PickPlace_input__done_();
-					pthread_barrier_wait(&start_PickPlace->can_read);
+					robosim_barrier_wait(&start_PickPlace->can_read);
 					inputdone = true;
 					break;
 
 					case INPUT_TERMINATE:
-					pthread_barrier_wait(&start_PickPlace->can_write);
+					robosim_barrier_wait(&start_PickPlace->can_write);
 					start_PickPlace->value = create_M_PickPlace_input__terminate_();
-					pthread_barrier_wait(&start_PickPlace->can_read);
+					robosim_barrier_wait(&start_PickPlace->can_read);
 					{
 						char _s0[256];
 						sprintf(_s0, "%s", "Engine sent termination. Final cycle will run before this program ends.");
@@ -1152,8 +1204,8 @@ void *control(void *arg) {
 			while (!outputdone) {
 				M_PickPlace_output_Enum _output_;
 				{	
-					pthread_barrier_wait(&end_PickPlace->can_write);
-					pthread_barrier_wait(&end_PickPlace->can_read);
+					robosim_barrier_wait(&end_PickPlace->can_write);
+					robosim_barrier_wait(&end_PickPlace->can_read);
 					_output_ = end_PickPlace->value;	
 				}
 				if (_output_.type == M_PickPlace_output_PrePlace) {
@@ -1279,8 +1331,8 @@ void *mod_PickPlace_thread(void *arg) {
 				}
 				M_PickPlace_input_Enum _input_;
 				{	
-					pthread_barrier_wait(&start_PickPlace->can_write);
-					pthread_barrier_wait(&start_PickPlace->can_read);
+					robosim_barrier_wait(&start_PickPlace->can_write);
+					robosim_barrier_wait(&start_PickPlace->can_read);
 					_input_ = start_PickPlace->value;	
 				}
 				{
@@ -1291,32 +1343,32 @@ void *mod_PickPlace_thread(void *arg) {
 				if (_input_.type == M_PickPlace_input_detectObject) {
 					bool _aux1_ = _input_.data.detectObject.v1;	
 					{
-						pthread_barrier_wait(&start_ctrl_ref0->can_write);
+						robosim_barrier_wait(&start_ctrl_ref0->can_write);
 						start_ctrl_ref0->value = create_C_ctrl_ref0_input_detectObject(_aux1_);
-						pthread_barrier_wait(&start_ctrl_ref0->can_read);
+						robosim_barrier_wait(&start_ctrl_ref0->can_read);
 					}
 				}
 				else if (_input_.type == M_PickPlace_input_detectGoal) {
 				     	bool _aux1_ = _input_.data.detectGoal.v1;	
 				     	{
-				     		pthread_barrier_wait(&start_ctrl_ref0->can_write);
+				     		robosim_barrier_wait(&start_ctrl_ref0->can_write);
 				     		start_ctrl_ref0->value = create_C_ctrl_ref0_input_detectGoal(_aux1_);
-				     		pthread_barrier_wait(&start_ctrl_ref0->can_read);
+				     		robosim_barrier_wait(&start_ctrl_ref0->can_read);
 				     	}
 				     }
 				else if (_input_.type == M_PickPlace_input__done_) {
 				     	{
-				     		pthread_barrier_wait(&start_ctrl_ref0->can_write);
+				     		robosim_barrier_wait(&start_ctrl_ref0->can_write);
 				     		start_ctrl_ref0->value = create_C_ctrl_ref0_input__done_();
-				     		pthread_barrier_wait(&start_ctrl_ref0->can_read);
+				     		robosim_barrier_wait(&start_ctrl_ref0->can_read);
 				     	}
 				     	inputDone = true;
 				     }
 				else if (_input_.type == M_PickPlace_input__terminate_) {
 				     	{
-				     		pthread_barrier_wait(&start_ctrl_ref0->can_write);
+				     		robosim_barrier_wait(&start_ctrl_ref0->can_write);
 				     		start_ctrl_ref0->value = create_C_ctrl_ref0_input__terminate_();
-				     		pthread_barrier_wait(&start_ctrl_ref0->can_read);
+				     		robosim_barrier_wait(&start_ctrl_ref0->can_read);
 				     	}
 				     	terminate__ = true;
 				     	inputDone = true;
@@ -1335,16 +1387,16 @@ void *mod_PickPlace_thread(void *arg) {
 			while (!outputDone) {
 				C_ctrl_ref0_output_Enum _output_;
 				{	
-					pthread_barrier_wait(&end_ctrl_ref0->can_write);
-					pthread_barrier_wait(&end_ctrl_ref0->can_read);
+					robosim_barrier_wait(&end_ctrl_ref0->can_write);
+					robosim_barrier_wait(&end_ctrl_ref0->can_read);
 					_output_ = end_ctrl_ref0->value;	
 				}
 				if (_output_.type == C_ctrl_ref0_output_PrePick) {
 					float _aux1_ = _output_.data.PrePick.v1;	
 					{
-						pthread_barrier_wait(&end_PickPlace->can_write);
+						robosim_barrier_wait(&end_PickPlace->can_write);
 						end_PickPlace->value = create_M_PickPlace_output_PrePick(_aux1_);
-					pthread_barrier_wait(&end_PickPlace->can_read);
+					robosim_barrier_wait(&end_PickPlace->can_read);
 					}
 					// MANUAL: inform orchestrator about platform operation and forward k
 					registerWrite(&(OperationData){OUTPUT_PRE_PICK, 1, {(double)_aux1_}, 0.0});
@@ -1352,9 +1404,9 @@ void *mod_PickPlace_thread(void *arg) {
 				else if (_output_.type == C_ctrl_ref0_output_Return) {
 				     	float _aux1_ = _output_.data.Return.v1;	
 				     	{
-				     		pthread_barrier_wait(&end_PickPlace->can_write);
+				     		robosim_barrier_wait(&end_PickPlace->can_write);
 				     		end_PickPlace->value = create_M_PickPlace_output_Return(_aux1_);
-				     		pthread_barrier_wait(&end_PickPlace->can_read);
+				     		robosim_barrier_wait(&end_PickPlace->can_read);
 				     	}
 				     // MANUAL: inform orchestrator about platform operation and forward k
 				     registerWrite(&(OperationData){OUTPUT_RETURN, 1, {(double)_aux1_}, 0.0});
@@ -1362,9 +1414,9 @@ void *mod_PickPlace_thread(void *arg) {
 				else if (_output_.type == C_ctrl_ref0_output_PrePlace) {
 				     	float _aux1_ = _output_.data.PrePlace.v1;	
 				     	{
-				     		pthread_barrier_wait(&end_PickPlace->can_write);
+				     		robosim_barrier_wait(&end_PickPlace->can_write);
 				     		end_PickPlace->value = create_M_PickPlace_output_PrePlace(_aux1_);
-				     		pthread_barrier_wait(&end_PickPlace->can_read);
+				     		robosim_barrier_wait(&end_PickPlace->can_read);
 				     	}
 				     // MANUAL: inform orchestrator about platform operation and forward k
 				     registerWrite(&(OperationData){OUTPUT_PRE_PLACE, 1, {(double)_aux1_}, 0.0});
@@ -1378,9 +1430,9 @@ void *mod_PickPlace_thread(void *arg) {
 			
 		}
 		{
-			pthread_barrier_wait(&end_PickPlace->can_write);
+			robosim_barrier_wait(&end_PickPlace->can_write);
 			end_PickPlace->value = create_M_PickPlace_output__done_();
-			pthread_barrier_wait(&end_PickPlace->can_read);
+			robosim_barrier_wait(&end_PickPlace->can_read);
 		}
 	}
 }
@@ -1426,49 +1478,46 @@ void *ctrl_ctrl_ref0_thread(void *arg) {
 	stm_stm_ref0_queue.start = -1;
 	stm_stm_ref0_queue.end = -1;
 	
-	stm_ref0_input_Enum stm_stm_ref0_queue_Dequeue() {
-		if (stm_stm_ref0_queue.start == -1) {
-			printf("ERROR: trying to dequeue value from an empty queue.\n");
-			exit(-1);
-		} else {
-			stm_ref0_input_Enum value = stm_stm_ref0_queue.items[stm_stm_ref0_queue.start];
-		    if (stm_stm_ref0_queue.start == stm_stm_ref0_queue.end) {
-		        stm_stm_ref0_queue.start = stm_stm_ref0_queue.end = -1;
-		    } else {
-		        stm_stm_ref0_queue.start = (stm_stm_ref0_queue.start + 1)%MAXQUEUE;
-		    }
-		    return value;
-		}
-	}
-	
-	void stm_stm_ref0_queue_Enqueue(stm_ref0_input_Enum value) {
-		if (stm_stm_ref0_queue.start == (stm_stm_ref0_queue.end +1)%MAXQUEUE) {
-	        printf("ERROR: trying to enqueue a value on a full queue.\n");
-	        return;
-	    }
-	
-	    if (stm_stm_ref0_queue.start == -1) {
-	        stm_stm_ref0_queue.start = 0;
-	    }
-	    stm_stm_ref0_queue.end = (stm_stm_ref0_queue.end + 1)%MAXQUEUE;
-	    stm_stm_ref0_queue.items[stm_stm_ref0_queue.end] = value;
-	}
-	
-	bool stm_stm_ref0_queue_isEmpty() {
-		return stm_stm_ref0_queue.start == -1;
-	}
-	
-	void stm_stm_ref0_queue_Clear() {
-		stm_stm_ref0_queue.start = -1;
-		stm_stm_ref0_queue.end = -1;
-	}
+ /* Macros instead of nested C functions, which Apple Clang does not support. */
+#define stm_stm_ref0_queue_Dequeue() ({ \
+	if (stm_stm_ref0_queue.start == -1) { \
+		printf("ERROR: trying to dequeue value from an empty queue.\n"); \
+		exit(-1); \
+	} \
+	stm_ref0_input_Enum value = stm_stm_ref0_queue.items[stm_stm_ref0_queue.start]; \
+	if (stm_stm_ref0_queue.start == stm_stm_ref0_queue.end) { \
+		stm_stm_ref0_queue.start = stm_stm_ref0_queue.end = -1; \
+	} else { \
+		stm_stm_ref0_queue.start = (stm_stm_ref0_queue.start + 1) % MAXQUEUE; \
+	} \
+	value; \
+})
+
+#define stm_stm_ref0_queue_Enqueue(value) do { \
+	if (stm_stm_ref0_queue.start == (stm_stm_ref0_queue.end + 1) % MAXQUEUE) { \
+		printf("ERROR: trying to enqueue a value on a full queue.\n"); \
+	} else { \
+		if (stm_stm_ref0_queue.start == -1) { \
+			stm_stm_ref0_queue.start = 0; \
+		} \
+		stm_stm_ref0_queue.end = (stm_stm_ref0_queue.end + 1) % MAXQUEUE; \
+		stm_stm_ref0_queue.items[stm_stm_ref0_queue.end] = (value); \
+	} \
+} while (0)
+
+#define stm_stm_ref0_queue_isEmpty() (stm_stm_ref0_queue.start == -1)
+
+#define stm_stm_ref0_queue_Clear() do { \
+	stm_stm_ref0_queue.start = -1; \
+	stm_stm_ref0_queue.end = -1; \
+} while (0)
 	while (!terminate__) {
 		while (!stm_stm_ref0_queue_isEmpty()) {
 			stm_ref0_input_Enum ev = stm_stm_ref0_queue_Dequeue();
 			{
-				pthread_barrier_wait(&start_stm_ref0->can_write);
+				robosim_barrier_wait(&start_stm_ref0->can_write);
 				start_stm_ref0->value = ev;
-				pthread_barrier_wait(&start_stm_ref0->can_read);
+				robosim_barrier_wait(&start_stm_ref0->can_read);
 			}
 		}
 		{
@@ -1481,8 +1530,8 @@ void *ctrl_ctrl_ref0_thread(void *arg) {
 				}
 				C_ctrl_ref0_input_Enum _input_;
 				{	
-					pthread_barrier_wait(&start_ctrl_ref0->can_write);
-					pthread_barrier_wait(&start_ctrl_ref0->can_read);
+					robosim_barrier_wait(&start_ctrl_ref0->can_write);
+					robosim_barrier_wait(&start_ctrl_ref0->can_read);
 					_input_ = start_ctrl_ref0->value;	
 				}
 				{
@@ -1493,32 +1542,32 @@ void *ctrl_ctrl_ref0_thread(void *arg) {
 				if (_input_.type == C_ctrl_ref0_input_detectGoal) {
 					bool _aux1_ = _input_.data.detectGoal.v1;	
 					{
-						pthread_barrier_wait(&start_stm_ref0->can_write);
+						robosim_barrier_wait(&start_stm_ref0->can_write);
 						start_stm_ref0->value = create_stm_ref0_input_detectGoal(_aux1_);
-						pthread_barrier_wait(&start_stm_ref0->can_read);
+						robosim_barrier_wait(&start_stm_ref0->can_read);
 					}
 				}
 				else if (_input_.type == C_ctrl_ref0_input_detectObject) {
 				     	bool _aux1_ = _input_.data.detectObject.v1;	
 				     	{
-				     		pthread_barrier_wait(&start_stm_ref0->can_write);
+				     		robosim_barrier_wait(&start_stm_ref0->can_write);
 				     		start_stm_ref0->value = create_stm_ref0_input_detectObject(_aux1_);
-				     		pthread_barrier_wait(&start_stm_ref0->can_read);
+				     		robosim_barrier_wait(&start_stm_ref0->can_read);
 				     	}
 				     }
 				else if (_input_.type == C_ctrl_ref0_input__done_) {
 				     	{
-				     		pthread_barrier_wait(&start_stm_ref0->can_write);
+				     		robosim_barrier_wait(&start_stm_ref0->can_write);
 				     		start_stm_ref0->value = create_stm_ref0_input__done_();
-				     		pthread_barrier_wait(&start_stm_ref0->can_read);
+				     		robosim_barrier_wait(&start_stm_ref0->can_read);
 				     	}
 				     	inputDone = true;
 				     }
 				else if (_input_.type == C_ctrl_ref0_input__terminate_) {
 				     	{
-				     		pthread_barrier_wait(&start_stm_ref0->can_write);
+				     		robosim_barrier_wait(&start_stm_ref0->can_write);
 				     		start_stm_ref0->value = create_stm_ref0_input__terminate_();
-				     		pthread_barrier_wait(&start_stm_ref0->can_read);
+				     		robosim_barrier_wait(&start_stm_ref0->can_read);
 				     	}
 				     	terminate__ = true;
 				     	inputDone = true;
@@ -1537,32 +1586,32 @@ void *ctrl_ctrl_ref0_thread(void *arg) {
 			while (!outputDone) {
 				stm_ref0_output_Enum _output_;
 				{	
-					pthread_barrier_wait(&end_stm_ref0->can_write);
-					pthread_barrier_wait(&end_stm_ref0->can_read);
+					robosim_barrier_wait(&end_stm_ref0->can_write);
+					robosim_barrier_wait(&end_stm_ref0->can_read);
 					_output_ = end_stm_ref0->value;	
 				}
 				if (_output_.type == stm_ref0_output_PrePick) {
 					float _aux1_ = _output_.data.PrePick.v1;	
 					{
-						pthread_barrier_wait(&end_ctrl_ref0->can_write);
+						robosim_barrier_wait(&end_ctrl_ref0->can_write);
 						end_ctrl_ref0->value = create_C_ctrl_ref0_output_PrePick(_aux1_);
-						pthread_barrier_wait(&end_ctrl_ref0->can_read);
+						robosim_barrier_wait(&end_ctrl_ref0->can_read);
 					}
 				}
 				else if (_output_.type == stm_ref0_output_Return) {
 				     	float _aux1_ = _output_.data.Return.v1;	
 				     	{
-				     		pthread_barrier_wait(&end_ctrl_ref0->can_write);
+				     		robosim_barrier_wait(&end_ctrl_ref0->can_write);
 				     		end_ctrl_ref0->value = create_C_ctrl_ref0_output_Return(_aux1_);
-				     		pthread_barrier_wait(&end_ctrl_ref0->can_read);
+				     		robosim_barrier_wait(&end_ctrl_ref0->can_read);
 				     	}
 				     }
 				else if (_output_.type == stm_ref0_output_PrePlace) {
 				     	float _aux1_ = _output_.data.PrePlace.v1;	
 				     	{
-				     		pthread_barrier_wait(&end_ctrl_ref0->can_write);
+				     		robosim_barrier_wait(&end_ctrl_ref0->can_write);
 				     		end_ctrl_ref0->value = create_C_ctrl_ref0_output_PrePlace(_aux1_);
-				     		pthread_barrier_wait(&end_ctrl_ref0->can_read);
+				     		robosim_barrier_wait(&end_ctrl_ref0->can_read);
 				     	}
 				     }
 				else if (_output_.type == stm_ref0_output__done_) {
@@ -1572,9 +1621,9 @@ void *ctrl_ctrl_ref0_thread(void *arg) {
 			
 		}
 		{
-			pthread_barrier_wait(&end_ctrl_ref0->can_write);
+			robosim_barrier_wait(&end_ctrl_ref0->can_write);
 			end_ctrl_ref0->value = create_C_ctrl_ref0_output__done_();
-			pthread_barrier_wait(&end_ctrl_ref0->can_read);
+			robosim_barrier_wait(&end_ctrl_ref0->can_read);
 		}
 	}
 }
@@ -1653,8 +1702,8 @@ void *stm_stm_ref0(void *arg) {
 			while (!inputDone) {
 				stm_ref0_input_Enum _input_;
 				{	
-					pthread_barrier_wait(&start_stm_ref0->can_write);
-					pthread_barrier_wait(&start_stm_ref0->can_read);
+					robosim_barrier_wait(&start_stm_ref0->can_write);
+					robosim_barrier_wait(&start_stm_ref0->can_read);
 					_input_ = start_stm_ref0->value;	
 				}
 				{
@@ -1695,9 +1744,9 @@ void *stm_stm_ref0(void *arg) {
 			ret = stm_stm_ref0_step(&state, &inputstate, &memorystate, end_stm_ref0);
 		}
 		{
-			pthread_barrier_wait(&end_stm_ref0->can_write);
+			robosim_barrier_wait(&end_stm_ref0->can_write);
 			end_stm_ref0->value = create_stm_ref0_output__done_();
-			pthread_barrier_wait(&end_stm_ref0->can_read);
+			robosim_barrier_wait(&end_stm_ref0->can_read);
 		}
 		// update clocks;
 		(inputstate)._clock_C = ((inputstate)._clock_C + 1);
@@ -1741,23 +1790,23 @@ int pickplace_main(int argc, char* argv[]) {
 
 	// Module channel declarations;
 	M_PickPlace_input_Enum_Channel* start_PickPlace = (M_PickPlace_input_Enum_Channel*)malloc(sizeof(M_PickPlace_input_Enum_Channel));
-	pthread_barrier_init(&start_PickPlace->can_read, NULL, 2);
-	pthread_barrier_init(&start_PickPlace->can_write, NULL, 2);
+	robosim_barrier_init(&start_PickPlace->can_read, 2);
+	robosim_barrier_init(&start_PickPlace->can_write, 2);
 	M_PickPlace_output_Enum_Channel* end_PickPlace = (M_PickPlace_output_Enum_Channel*)malloc(sizeof(M_PickPlace_output_Enum_Channel));
-	pthread_barrier_init(&end_PickPlace->can_read, NULL, 2);
-	pthread_barrier_init(&end_PickPlace->can_write, NULL, 2);
+	robosim_barrier_init(&end_PickPlace->can_read, 2);
+	robosim_barrier_init(&end_PickPlace->can_write, 2);
 	C_ctrl_ref0_input_Enum_Channel* start_ctrl_ref0 = (C_ctrl_ref0_input_Enum_Channel*)malloc(sizeof(C_ctrl_ref0_input_Enum_Channel));
-	pthread_barrier_init(&start_ctrl_ref0->can_read, NULL, 2);
-	pthread_barrier_init(&start_ctrl_ref0->can_write, NULL, 2);
+	robosim_barrier_init(&start_ctrl_ref0->can_read, 2);
+	robosim_barrier_init(&start_ctrl_ref0->can_write, 2);
 	C_ctrl_ref0_output_Enum_Channel* end_ctrl_ref0 = (C_ctrl_ref0_output_Enum_Channel*)malloc(sizeof(C_ctrl_ref0_output_Enum_Channel));
-	pthread_barrier_init(&end_ctrl_ref0->can_read, NULL, 2);
-	pthread_barrier_init(&end_ctrl_ref0->can_write, NULL, 2);
+	robosim_barrier_init(&end_ctrl_ref0->can_read, 2);
+	robosim_barrier_init(&end_ctrl_ref0->can_write, 2);
 	stm_ref0_input_Enum_Channel* start_stm_ref0 = (stm_ref0_input_Enum_Channel*)malloc(sizeof(stm_ref0_input_Enum_Channel));
-	pthread_barrier_init(&start_stm_ref0->can_read, NULL, 2);
-	pthread_barrier_init(&start_stm_ref0->can_write, NULL, 2);
+	robosim_barrier_init(&start_stm_ref0->can_read, 2);
+	robosim_barrier_init(&start_stm_ref0->can_write, 2);
 	stm_ref0_output_Enum_Channel* end_stm_ref0 = (stm_ref0_output_Enum_Channel*)malloc(sizeof(stm_ref0_output_Enum_Channel));
-	pthread_barrier_init(&end_stm_ref0->can_read, NULL, 2);
-	pthread_barrier_init(&end_stm_ref0->can_write, NULL, 2);
+	robosim_barrier_init(&end_stm_ref0->can_read, 2);
+	robosim_barrier_init(&end_stm_ref0->can_write, 2);
 	// Instantiate threads;
 	int status;
 	pthread_t control_id;
@@ -1906,9 +1955,9 @@ int pickplace_main(int argc, char* argv[]) {
 			return create_RESULT_CONT();
 		} else if (	(state)->tr_PickPlaceS_t7_counter == 2 ) {
 			{
-				pthread_barrier_wait(&output->can_write);
+				robosim_barrier_wait(&output->can_write);
 				output->value = create_stm_ref0_output_PrePlace((memory)->k);
-				pthread_barrier_wait(&output->can_read);
+				robosim_barrier_wait(&output->can_read);
 			}
 			(*state).tr_PickPlaceS_t7_counter = 3;
 			return create_RESULT_CONT();
@@ -1951,9 +2000,9 @@ int pickplace_main(int argc, char* argv[]) {
 			return create_RESULT_CONT();
 		} else if (	(state)->tr_PickPlaceS_t9_counter == 2 ) {
 			{
-				pthread_barrier_wait(&output->can_write);
+				robosim_barrier_wait(&output->can_write);
 				output->value = create_stm_ref0_output_Return((memory)->k);
-				pthread_barrier_wait(&output->can_read);
+				robosim_barrier_wait(&output->can_read);
 			}
 			(*state).tr_PickPlaceS_t9_counter = 3;
 			return create_RESULT_CONT();
@@ -2046,9 +2095,9 @@ int pickplace_main(int argc, char* argv[]) {
 			return create_RESULT_CONT();
 		} else if (	(state)->tr_PickPlaceS_t6_counter == 2 ) {
 			{
-				pthread_barrier_wait(&output->can_write);
+				robosim_barrier_wait(&output->can_write);
 				output->value = create_stm_ref0_output_PrePick((memory)->k);
-				pthread_barrier_wait(&output->can_read);
+				robosim_barrier_wait(&output->can_read);
 			}
 			(*state).tr_PickPlaceS_t6_counter = 3;
 			return create_RESULT_CONT();

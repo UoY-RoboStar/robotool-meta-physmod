@@ -5,13 +5,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 
 import org.eclipse.xtext.generator.InMemoryFileSystemAccess;
 import org.eclipse.xtext.testing.InjectWith;
 import org.eclipse.xtext.testing.extensions.InjectionExtension;
 import org.eclipse.xtext.testing.util.ParseHelper;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -25,6 +23,7 @@ import circus.robocalc.robosim.physmod.libs.sourceCodeGen.solutionLib.Formulatio
 import circus.robocalc.robosim.physmod.libs.sourceCodeGen.solutionLib.SolutionLib;
 import circus.robocalc.robosim.physmod.slnDF.slnDF.Solution;
 import circus.robocalc.robosim.physmod.slnRef.slnRef.SlnRefs;
+import circus.robocalc.robosim.physmod.testdata.TestData;
 
 @ExtendWith(InjectionExtension.class)
 @InjectWith(SlnRefInjectorProvider.class)
@@ -45,11 +44,9 @@ public class TestIsabelle_MobileRobot_WithProof {
     }
 
     private Path proofInputPath() {
-        return repoRoot()
-            .resolve(Paths.get("Examples", "IsabelleProofs", "MobileRobot", "MobileRobot_WithProof.slnRef"));
+        return InputCheck.valid(TestData.path("integration/T5/RobotExamples/MobileRobot/SKO_proof/input/mobileRobot_WithProof.slnRef"));
     }
 
-    @Disabled("Requires pipeline output / CMake / missing testdata")
     @Test
     public void testIsabelleWithProofBlock_MobileRobot() throws Exception {
         Path inputPath = proofInputPath();
@@ -87,8 +84,7 @@ public class TestIsabelle_MobileRobot_WithProof {
 
         String renamedSolution = solutionDSL.replaceFirst("Solution\\s+[^\\s\\{]+\\s*\\{", "Solution MobileRobot {");
         renamedSolution = renamedSolution.replace("= seq();", "= <>;");
-        Path outputDir = repoRoot().resolve(Paths.get("Examples", "IsabelleProofs", "MobileRobot"));
-        Files.createDirectories(outputDir);
+        Path outputDir = Files.createTempDirectory("TestIsabelle_MobileRobot");
         Files.writeString(outputDir.resolve("MobileRobot_proof_solution.sln"),
             renamedSolution, StandardCharsets.UTF_8);
         Solution solution = getSolutionDSLParseHelper().parse(renamedSolution);
@@ -115,9 +111,5 @@ public class TestIsabelle_MobileRobot_WithProof {
 
         Path theoryFile = outputDir.resolve("MobileRobot_EQUATIONS.thy");
         Files.writeString(theoryFile, theoryContent, StandardCharsets.UTF_8);
-    }
-
-    private static Path repoRoot() {
-        return Paths.get("").toAbsolutePath().resolve("..").resolve("..").normalize();
     }
 }

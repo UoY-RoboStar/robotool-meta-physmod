@@ -16,10 +16,9 @@ public:
     }
 
     void updateFromSensors(const sensor_data_t& sensor_output) override {
-        // Copy sensor readings from world mapping to platform mapping (controller's view)
-        p_mapping.SimpleArm.BaseLink.ObjectBeamSensor.measurement = 
+        p_mapping.SimpleArm.BaseLink.ObjectBeamSensor.measurement =
             sensor_output.SimpleArm.BaseLink.ObjectBeamSensor.measurement;
-        p_mapping.SimpleArm.BaseLink.GoalBeamSensor.measurement = 
+        p_mapping.SimpleArm.BaseLink.GoalBeamSensor.measurement =
             sensor_output.SimpleArm.BaseLink.GoalBeamSensor.measurement;
     }
 };
@@ -30,5 +29,3 @@ PlatformMappingImpl platform_mapping_instance;
 IPlatformMapping* get_platform_mapping() {
     return &platform_mapping_instance;
 }
-
-

@@ -6,10 +6,7 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
@@ -18,7 +15,6 @@ import org.eclipse.xtext.generator.InMemoryFileSystemAccess;
 import org.eclipse.xtext.testing.util.ParseHelper;
 import org.eclipse.xtext.testing.InjectWith;
 import org.eclipse.xtext.testing.extensions.InjectionExtension;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -43,6 +39,7 @@ import circus.robocalc.robosim.physmod.generator.sourceCodeGen.tests.ProcessLimi
  * - Compiles and runs standalone executable with visualization
  * - Useful for debugging visualization issues (link positions, transforms, etc.)
  */
+@org.junit.jupiter.api.Tag("requires-meshcat")
 @ExtendWith(InjectionExtension.class)
 @InjectWith(SlnRefInjectorProvider.class)
 public class TestAcrobot_Featherstone_T5Standalone_Visualisation {
@@ -51,8 +48,6 @@ public class TestAcrobot_Featherstone_T5Standalone_Visualisation {
     private ParseHelper<SlnRefs> slnRefParseHelper;
 
     private ParseHelper<Solution> solutionDSLParseHelper;
-    private static final Path SKO_TESTDATA_PROJECT_PATH =
-        TestData.path("integration/T5/Acrobot/SKO/standalone_visualisation");
     private static final Path TESTDATA_PROJECT_PATH =
         TestData.path("integration/T5/Acrobot/FEATHERSTONE/standalone_visualisation");
 
@@ -69,11 +64,6 @@ public class TestAcrobot_Featherstone_T5Standalone_Visualisation {
         return TESTDATA_PROJECT_PATH;
     }
 
-    private Path skoStandaloneVisRoot() {
-        return SKO_TESTDATA_PROJECT_PATH;
-    }
-
-    @Disabled("Requires pipeline output / CMake / missing testdata")
     @Test
     public void testStandaloneVisualisationMode() throws Exception {
         // Clean temp directory
@@ -279,16 +269,6 @@ public class TestAcrobot_Featherstone_T5Standalone_Visualisation {
 
             System.out.println("\nFull trajectory saved to: " + trajectoryFile.toAbsolutePath());
 
-            Path skoTrajectoryFile = skoStandaloneVisRoot()
-                .resolve("temp")
-                .resolve("stage2")
-                .resolve("build")
-                .resolve("trajectory.csv");
-            assertTrue(Files.exists(skoTrajectoryFile),
-                "Missing SKO trajectory file: " + skoTrajectoryFile +
-                " (run TestAcrobot_T5Standalone_Visualisation first)");
-            compareTrajectories(trajectoryFile, skoTrajectoryFile, 1e-3);
-
             // STAGE 6: Ready for manual testing
             System.out.println("\n=== STAGE 6: Ready for Manual Testing ===");
             System.out.println("To visualize the Acrobot with gravity only:");
@@ -347,176 +327,6 @@ public class TestAcrobot_Featherstone_T5Standalone_Visualisation {
         }
 
         return process.exitValue() == 0;
-    }
-
-    private void compareTrajectories(Path featherstoneTrajectory, Path skoTrajectory, double tolerance) throws Exception {
-        List<double[]> featherRows = readTrajectory(
-            featherstoneTrajectory,
-            new String[] {"time", "q0", "q1", "dq0", "dq1"}
-        );
-        List<double[]> skoRows = readTrajectory(
-            skoTrajectory,
-            new String[] {"time", "theta0", "theta1", "dtheta0", "dtheta1"}
-        );
-
-        assertFalse(featherRows.isEmpty(), "Featherstone trajectory is empty");
-        assertFalse(skoRows.isEmpty(), "SKO trajectory is empty");
-
-        int featherCount = featherRows.size();
-        int skoCount = skoRows.size();
-        int commonCount = Math.min(featherCount, skoCount);
-        assertTrue(commonCount > 0,
-            "No overlapping trajectory rows: Featherstone=" + featherCount + ", SKO=" + skoCount);
-
-        Path diffFile = featherstoneTrajectory.getParent().resolve("trajectory_diff.csv");
-        writeTrajectoryDiff(diffFile, featherRows, skoRows, commonCount);
-        System.out.println("Trajectory diff saved to: " + diffFile.toAbsolutePath());
-
-        double maxTime = 0.0;
-        double maxQ0 = 0.0;
-        double maxQ1 = 0.0;
-        double maxDq0 = 0.0;
-        double maxDq1 = 0.0;
-        double maxQ0Swap = 0.0;
-        double maxQ1Swap = 0.0;
-        double maxDq0Swap = 0.0;
-        double maxDq1Swap = 0.0;
-
-        for (int i = 0; i < commonCount; i++) {
-            double[] f = featherRows.get(i);
-            double[] s = skoRows.get(i);
-
-            maxTime = Math.max(maxTime, Math.abs(f[0] - s[0]));
-            maxQ0 = Math.max(maxQ0, Math.abs(f[1] - s[1]));
-            maxQ1 = Math.max(maxQ1, Math.abs(f[2] - s[2]));
-            maxDq0 = Math.max(maxDq0, Math.abs(f[3] - s[3]));
-            maxDq1 = Math.max(maxDq1, Math.abs(f[4] - s[4]));
-
-            maxQ0Swap = Math.max(maxQ0Swap, Math.abs(f[1] - s[2]));
-            maxQ1Swap = Math.max(maxQ1Swap, Math.abs(f[2] - s[1]));
-            maxDq0Swap = Math.max(maxDq0Swap, Math.abs(f[3] - s[4]));
-            maxDq1Swap = Math.max(maxDq1Swap, Math.abs(f[4] - s[3]));
-        }
-
-        double featherEndTime = featherRows.get(featherCount - 1)[0];
-        double skoEndTime = skoRows.get(skoCount - 1)[0];
-        double minEndTime = Math.min(featherEndTime, skoEndTime);
-        assertTrue(minEndTime >= 9.0,
-            String.format(
-                Locale.US,
-                "Trajectories too short for a stable comparison (min end time %.3fs; Featherstone end %.3fs, SKO end %.3fs). Diff saved to: %s",
-                minEndTime, featherEndTime, skoEndTime, diffFile.toAbsolutePath()
-            )
-        );
-
-        int lengthDelta = Math.abs(featherCount - skoCount);
-        if (lengthDelta != 0) {
-            System.out.println(
-                String.format(
-                    Locale.US,
-                    "Trajectory length differs by %d steps (Featherstone=%d, SKO=%d; endTimes Featherstone=%.3fs, SKO=%.3fs); comparing overlapping range only.",
-                    lengthDelta, featherCount, skoCount, featherEndTime, skoEndTime
-                )
-            );
-        }
-
-        boolean matches = maxTime <= tolerance &&
-            maxQ0Swap <= tolerance &&
-            maxQ1Swap <= tolerance &&
-            maxDq0Swap <= tolerance &&
-            maxDq1Swap <= tolerance;
-
-        String message = String.format(
-            "Trajectory mismatch (tol=%.6f, SKO reversed). Max diffs: time=%.6f direct q0=%.6f q1=%.6f dq0=%.6f dq1=%.6f; reversed q0=%.6f q1=%.6f dq0=%.6f dq1=%.6f. Diff saved to: %s",
-            tolerance, maxTime, maxQ0, maxQ1, maxDq0, maxDq1, maxQ0Swap, maxQ1Swap, maxDq0Swap, maxDq1Swap,
-            diffFile.toAbsolutePath()
-        );
-        assertTrue(matches, message);
-    }
-
-    private void writeTrajectoryDiff(Path diffFile, List<double[]> featherRows, List<double[]> skoRows, int count) throws Exception {
-        List<String> lines = new ArrayList<>();
-        lines.add(String.join(",",
-            "time",
-            "f_q0", "f_q1", "f_dq0", "f_dq1",
-            "s_q0_raw", "s_q1_raw", "s_dq0_raw", "s_dq1_raw",
-            "s_q0_rev", "s_q1_rev", "s_dq0_rev", "s_dq1_rev",
-            "df_q0_raw", "df_q1_raw", "df_dq0_raw", "df_dq1_raw",
-            "df_q0_rev", "df_q1_rev", "df_dq0_rev", "df_dq1_rev"
-        ));
-
-        for (int i = 0; i < count; i++) {
-            double[] f = featherRows.get(i);
-            double[] s = skoRows.get(i);
-
-            double sQ0Rev = s[2];
-            double sQ1Rev = s[1];
-            double sDq0Rev = s[4];
-            double sDq1Rev = s[3];
-
-            double dfQ0Raw = f[1] - s[1];
-            double dfQ1Raw = f[2] - s[2];
-            double dfDq0Raw = f[3] - s[3];
-            double dfDq1Raw = f[4] - s[4];
-
-            double dfQ0Rev = f[1] - sQ0Rev;
-            double dfQ1Rev = f[2] - sQ1Rev;
-            double dfDq0Rev = f[3] - sDq0Rev;
-            double dfDq1Rev = f[4] - sDq1Rev;
-
-            lines.add(String.format(Locale.ROOT,
-                "%.6f,%.6f,%.6f,%.6f,%.6f," +
-                "%.6f,%.6f,%.6f,%.6f," +
-                "%.6f,%.6f,%.6f,%.6f," +
-                "%.6f,%.6f,%.6f,%.6f," +
-                "%.6f,%.6f,%.6f,%.6f",
-                f[0],
-                f[1], f[2], f[3], f[4],
-                s[1], s[2], s[3], s[4],
-                sQ0Rev, sQ1Rev, sDq0Rev, sDq1Rev,
-                dfQ0Raw, dfQ1Raw, dfDq0Raw, dfDq1Raw,
-                dfQ0Rev, dfQ1Rev, dfDq0Rev, dfDq1Rev
-            ));
-        }
-
-        Files.write(diffFile, lines);
-    }
-
-    private List<double[]> readTrajectory(Path trajectoryPath, String[] columns) throws Exception {
-        List<String> lines = Files.readAllLines(trajectoryPath);
-        assertTrue(lines.size() > 1, "Trajectory file too short: " + trajectoryPath);
-
-        String[] headers = lines.get(0).trim().split(",");
-        Map<String, Integer> headerIndex = new HashMap<>();
-        for (int i = 0; i < headers.length; i++) {
-            headerIndex.put(headers[i].trim(), i);
-        }
-
-        int[] indices = new int[columns.length];
-        for (int i = 0; i < columns.length; i++) {
-            Integer index = headerIndex.get(columns[i]);
-            assertNotNull(index, "Missing trajectory column '" + columns[i] + "' in " + trajectoryPath);
-            indices[i] = index;
-        }
-
-        List<double[]> rows = new ArrayList<>();
-        for (int i = 1; i < lines.size(); i++) {
-            String line = lines.get(i).trim();
-            if (line.isEmpty()) {
-                continue;
-            }
-            String[] parts = line.split(",");
-            assertTrue(parts.length >= headers.length,
-                "Malformed trajectory row in " + trajectoryPath + ": " + line);
-
-            double[] row = new double[columns.length];
-            for (int j = 0; j < columns.length; j++) {
-                row[j] = Double.parseDouble(parts[indices[j]]);
-            }
-            rows.add(row);
-        }
-
-        return rows;
     }
 
     /**

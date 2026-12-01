@@ -19,7 +19,6 @@ import org.eclipse.xtext.generator.InMemoryFileSystemAccess;
 import org.eclipse.xtext.testing.InjectWith;
 import org.eclipse.xtext.testing.extensions.InjectionExtension;
 import org.eclipse.xtext.testing.util.ParseHelper;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -58,16 +57,10 @@ public class TestAcrobot_FeatherstoneTrajectoryMatchesSKO {
     private static final double TIME_TOL = 1e-9;
     private static final double TRAJ_TOL = 5e-3;
 
-    @Disabled("Requires pipeline output / CMake / missing testdata")
     @Test
     public void testFeatherstoneTrajectoryMatchesSKO() throws Exception {
-        Path skoSlnRefPath = resolveSkoPipelineSlnRef();
-        assertTrue(Files.exists(skoSlnRefPath), "Missing SKO pipeline slnRef: " + skoSlnRefPath);
-
-        Path featherstoneSlnRefPath = Paths.get("tests", "integrationTests", "RobotExamples", "acrobot",
-            "FEATHERSTONE", "standalone", "input", "acrobot_featherstone.slnRef").toAbsolutePath();
-        assertTrue(Files.exists(featherstoneSlnRefPath), "Missing Featherstone slnRef: " + featherstoneSlnRefPath);
-        InputCheck.valid(featherstoneSlnRefPath);
+        Path skoSlnRefPath = InputCheck.valid(TestData.path("integration/T5/Acrobot/SKO/standalone_visualisation/input/acrobot_gravity_only.slnRef"));
+        Path featherstoneSlnRefPath = InputCheck.valid(TestData.path("integration/T5/Acrobot/FEATHERSTONE/standalone_visualisation/input/acrobot_gravity_only.slnRef"));
 
         SlnRefs skoRefs = slnRefParseHelper.parse(Files.readString(skoSlnRefPath));
         assertNotNull(skoRefs, "Failed to parse SKO SlnRefs");
@@ -79,6 +72,7 @@ public class TestAcrobot_FeatherstoneTrajectoryMatchesSKO {
         assertNotNull(feRefs, "Failed to parse Featherstone SlnRefs");
         assertTrue(feRefs.eResource().getErrors().isEmpty(),
             "Featherstone slnRef parse errors: " + feRefs.eResource().getErrors());
+        stripNonDynamicsSolutions(feRefs);
 
         String oldMode = System.getProperty("physmod.generation.mode");
         try {
@@ -378,10 +372,6 @@ public class TestAcrobot_FeatherstoneTrajectoryMatchesSKO {
         if (method == null) return "";
         int idx = method.lastIndexOf("::");
         return idx >= 0 ? method.substring(idx + 2) : method;
-    }
-
-    private static Path resolveSkoPipelineSlnRef() throws IOException {
-        return TestData.path("integration/pipeline/RobotExamples/acrobot/temp/T4/guidedChoice_GENERATORAcrobot.slnRef");
     }
 
     private static void restoreProperty(String key, String value) {

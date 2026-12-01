@@ -25,14 +25,11 @@ public:
 
         const platform1::State& state = static_cast<const platform1::State&>(platform_state);
 
-        out.AcrobotControlled.BaseLink.ShoulderEncoder.AngleOut =
-            state.BaseLink_ShoulderEncoder_AngleOut;
-        out.AcrobotControlled.BaseLink.ShoulderEncoder.VelocityOut =
-            state.BaseLink_ShoulderEncoder_VelocityOut;
-        out.AcrobotControlled.Link1.ElbowEncoder.AngleOut =
-            state.Link1_ElbowEncoder_AngleOut;
-        out.AcrobotControlled.Link1.ElbowEncoder.VelocityOut =
-            state.Link1_ElbowEncoder_VelocityOut;
+        // The encoders read the joint state directly, as the input's SensorOutputMapping defines them.
+        out.AcrobotControlled.BaseLink.ShoulderEncoder.AngleOut = state.theta(1);
+        out.AcrobotControlled.BaseLink.ShoulderEncoder.VelocityOut = state.d_theta(1);
+        out.AcrobotControlled.Link1.ElbowEncoder.AngleOut = state.theta(0);
+        out.AcrobotControlled.Link1.ElbowEncoder.VelocityOut = state.d_theta(0);
 
         // Mirror into world mapping snapshot (optional; allows debugging)
         w_mapping.World.gravity_world[0] = out.World.gravity_world[0];
