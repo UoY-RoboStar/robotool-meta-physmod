@@ -8,6 +8,16 @@ import static circus.robocalc.robosim.physmod.libs.sourceCodeGen.formulation.SKO
 // Formulation-agnostic sensor methods: extract joint state for p_mapping output.
 class Sensor {
 
+    private static def java.util.regex.Matcher inputBinding(SlnRef solution, String port, String coordinate) {
+        val pattern = java.util.regex.Pattern.compile(
+            "\\s*\\(\\s*([\\w.]+)\\." + port + "\\s*\\)\\s*\\[\\s*t\\s*==\\s*t\\s*\\]\\s*==\\s*" +
+            coordinate + "\\s*\\(\\s*(\\d+)\\s*\\)\\s*")
+        val matches = solution.constraints.map[pattern.matcher(value)].filter[matches].toList
+        if (matches.size != 1)
+            throw new IllegalArgumentException("Expected one " + coordinate + " binding for " + solution.expression.name + "." + port)
+        return matches.head
+    }
+
     // Reads theta[i] and outputs to sensor AngleOut.
     static class JointEncoderAngle {
         static def SolutionRef asReference(SolutionRef solution) {
@@ -17,8 +27,7 @@ class Sensor {
 
         static def String asSolution(SlnRef solution) {
             val exprName = solution.expression.name
-            val exprType = simplifyType(solution.expression.type)
-            val IC_value = getInitalValue(exprName, solution.expression.type, solution)
+            val initial = getInitalValue(exprName, solution.expression.type, solution)
 
             // Build input declarations from solution inputs
             val inputDecls = new StringBuilder()
@@ -32,42 +41,19 @@ class Sensor {
                 }
             }
 
-            // Extract sensor path and index from constraints
-            // Constraints have form: (Link.Sensor.ThetaIn) [ t == t] ==theta(i)
-            var sensorPath = ""
-            var thetaIndex = "0"
-            if (solution.constraints !== null) {
-                for (constraint : solution.constraints) {
-                    val constraintStr = constraint.value
-                    if (constraintStr.contains("ThetaIn") && constraintStr.contains("theta(")) {
-                        // Extract sensor path (everything before .ThetaIn)
-                        val pathPattern = java.util.regex.Pattern.compile("\\(([^)]+\\.ThetaIn)\\)")
-                        val pathMatcher = pathPattern.matcher(constraintStr)
-                        if (pathMatcher.find()) {
-                            sensorPath = pathMatcher.group(1).replace(".ThetaIn", "")
-                        }
-                        // Extract theta index
-                        val indexPattern = java.util.regex.Pattern.compile("theta\\((\\d+)\\)")
-                        val indexMatcher = indexPattern.matcher(constraintStr)
-                        if (indexMatcher.find()) {
-                            thetaIndex = indexMatcher.group(1)
-                        }
-                    }
-                }
-            }
-
-            // Generate the sensor path variable name (replace . with _)
-            val sensorVarName = sensorPath.replace(".", "_") + "_AngleOut"
+            val binding = inputBinding(solution, "ThetaIn", "theta")
+            val sensorVarName = binding.group(1).replace(".", "_") + "_AngleOut"
+            val index = binding.group(2)
 
             '''
             Solution joint_encoder_angle {
                 state {
-                    «exprName» : float = 0.0;
-                    «sensorVarName» : float = 0.0;
-«inputDecls.toString()»                }
+«inputDecls.toString()»                    «exprName» : float = «initial»;
+                    «sensorVarName» : float = «initial»;
+                }
 
                 computation {
-                    «exprName» = theta[«thetaIndex»];
+                    «exprName» = theta[«index»];
                     «sensorVarName» = «exprName»;
                 }
             }
@@ -84,8 +70,7 @@ class Sensor {
 
         static def String asSolution(SlnRef solution) {
             val exprName = solution.expression.name
-            val exprType = simplifyType(solution.expression.type)
-            val IC_value = getInitalValue(exprName, solution.expression.type, solution)
+            val initial = getInitalValue(exprName, solution.expression.type, solution)
 
             // Build input declarations from solution inputs
             val inputDecls = new StringBuilder()
@@ -99,42 +84,19 @@ class Sensor {
                 }
             }
 
-            // Extract sensor path and index from constraints
-            // Constraints have form: (Link.Sensor.DThetaIn) [ t == t] ==d_theta(i)
-            var sensorPath = ""
-            var dthetaIndex = "0"
-            if (solution.constraints !== null) {
-                for (constraint : solution.constraints) {
-                    val constraintStr = constraint.value
-                    if (constraintStr.contains("DThetaIn") && constraintStr.contains("d_theta(")) {
-                        // Extract sensor path (everything before .DThetaIn)
-                        val pathPattern = java.util.regex.Pattern.compile("\\(([^)]+\\.DThetaIn)\\)")
-                        val pathMatcher = pathPattern.matcher(constraintStr)
-                        if (pathMatcher.find()) {
-                            sensorPath = pathMatcher.group(1).replace(".DThetaIn", "")
-                        }
-                        // Extract d_theta index
-                        val indexPattern = java.util.regex.Pattern.compile("d_theta\\((\\d+)\\)")
-                        val indexMatcher = indexPattern.matcher(constraintStr)
-                        if (indexMatcher.find()) {
-                            dthetaIndex = indexMatcher.group(1)
-                        }
-                    }
-                }
-            }
-
-            // Generate the sensor path variable name (replace . with _)
-            val sensorVarName = sensorPath.replace(".", "_") + "_VelocityOut"
+            val binding = inputBinding(solution, "DThetaIn", "d_theta")
+            val sensorVarName = binding.group(1).replace(".", "_") + "_VelocityOut"
+            val index = binding.group(2)
 
             '''
             Solution joint_encoder_velocity {
                 state {
-                    «exprName» : float = 0.0;
-                    «sensorVarName» : float = 0.0;
-«inputDecls.toString()»                }
+«inputDecls.toString()»                    «exprName» : float = «initial»;
+                    «sensorVarName» : float = «initial»;
+                }
 
                 computation {
-                    «exprName» = d_theta[«dthetaIndex»];
+                    «exprName» = d_theta[«index»];
                     «sensorVarName» = «exprName»;
                 }
             }

@@ -11,6 +11,7 @@ import circus.robocalc.robosim.physmod.libs.guidedChoice.formulation.Vis_gen
 import circus.robocalc.robosim.physmod.libs.guidedChoice.formulation.Mapping_gen
 import circus.robocalc.robosim.physmod.libs.guidedChoice.formulation.MappingPM_gen
 import circus.robocalc.robosim.physmod.libs.guidedChoice.formulation.Actuator_gen
+import circus.robocalc.robosim.physmod.libs.guidedChoice.formulation.Sensor_gen
 
 class SolutionRef {
     public var Local expression
@@ -86,6 +87,10 @@ class SolutionLib {
 	 */
     static def resolveSolution(Formulation Formulation, SolutionRef solution){
         val methodName = getMethodName(solution.method)
+        switch methodName {
+            case "JointEncoderAngle": return Sensor_gen.JointEncoderAngle.asReference(solution)
+            case "JointEncoderVelocity": return Sensor_gen.JointEncoderVelocity.asReference(solution)
+        }
         switch Formulation {
             case SKO:
                 switch methodName {
