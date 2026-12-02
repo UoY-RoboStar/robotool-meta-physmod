@@ -66,7 +66,7 @@ initial i0
 		
 		
 		$ detectGoal
-		action # C ; PickPlaceI::PrePlace ( )
+		action # C ; $ PrePlace ( )
 	}
 	transition t5 {
 		from PrePicking
@@ -82,7 +82,7 @@ transition t6 {
 		to PrePicking
 		condition 
 		$ detectObject
-		action # C ; PickPlaceI::PrePick ( )
+		action # C ; $ PrePick ( )
 	}
 	transition t10 {
 		from PrePlacing
@@ -119,7 +119,7 @@ transition t0 {
 		from PrePlacing
 		to Returning
 		condition since ( C ) > 3
-		action # C ; PickPlaceI::Return ( )
+		action # C ; $ Return ( )
 	}
 }
 

@@ -115,6 +115,11 @@ static bool operationActive = false;
 static inline double cycles_to_seconds(double k_cycles) {
     return k_cycles * SIM_CONFIG.t_scale;
 }
+// Flag to signal cycle boundary for buffered operation application
+static bool cycle_boundary_flag = false;
+static pthread_mutex_t cycle_boundary_mutex = PTHREAD_MUTEX_INITIALIZER;
+// Signalled when the engine thread sets the flag and when the output thread clears it
+static pthread_cond_t  cycle_boundary_cv    = PTHREAD_COND_INITIALIZER;
 static pthread_mutex_t inputChannelMutex = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t  inputChannelCv    = PTHREAD_COND_INITIALIZER;
 static IPlatformEngine* platform_engine = nullptr;
@@ -148,8 +153,12 @@ static const char* const INVALID_OPERATION = "Invalid Input";
  * Reads all sensor values from p_mapping and queues them for delivery via registerRead().
  * The controller receives a combined INPUT_SENSOR_UPDATE event, followed by INPUT_DONE.
  */
-static void dmodel_publish_input_message(void) {
+static void dmodel_publish_input_message(bool final_cycle = false) {
     pthread_mutex_lock(&inputChannelMutex);
+    if (final_cycle) {
+        engine_input.terminate = true;
+        pthread_cond_broadcast(&inputChannelCv);
+    }
     if (inputRegister.ready) {
         // Already published for this cycle; do not overwrite mid-cycle
         pthread_mutex_unlock(&inputChannelMutex);
@@ -323,7 +332,7 @@ static bool registerRead_impl(int* type, void* data, size_t size) {
 
     pthread_mutex_lock(&inputChannelMutex);
     for (;;) {
-        if (engine_input.terminate) {
+        if (engine_input.terminate && !inputRegister.sensorPending) {
             *type = INPUT_TERMINATE;
             pthread_mutex_unlock(&inputChannelMutex);
             return false;
@@ -496,14 +505,27 @@ void Wait(double cycleDurationSeconds) {
 static inline void resetTimer(double& timer) {
     timer = 0.0;
 }
+
+/**
+ * Blocks the engine thread at a cycle boundary until the output thread has applied the
+ * d-model's outputs for the cycle, so that the two sides advance one cycle at a time.
+ */
+static void wait_for_cycle_outputs(void) {
+    pthread_mutex_lock(&cycle_boundary_mutex);
+    while (cycle_boundary_flag && !engine_input.terminate && !engine_output.terminate) {
+        pthread_cond_wait(&cycle_boundary_cv, &cycle_boundary_mutex);
+    }
+    pthread_mutex_unlock(&cycle_boundary_mutex);
+}
 #pragma endregion cycle_management
 
 /**
  * BaseModule (paper): Engine input thread orchestrating the main action.
  *
- * Sequence: Init (performed by start_engine_runtime before thread launch) → [Evolve;
- * emit tock when cycle completes; ResetTimer; publish next input message] →
- * repeat, until termination or max steps.
+ * Sequence: Init (performed by start_engine_runtime before thread launch) → publish first
+ * input message → [emit tock; wait for the d-model's outputs to be applied; ResetTimer;
+ * Evolve until the cycle completes; publish next input message] → repeat, until
+ * termination or max steps.
  */
 void* engine_thread(void* arg) {
     (void)arg;
@@ -511,82 +533,54 @@ void* engine_thread(void* arg) {
     double timer = 0.0;
     int step_counter = 0;
 
-    // FIX: Get torque BEFORE physics, not after (eliminates 1-cycle delay)
-    // Initial cycle setup: publish sensors, get first torque
+    // Publish initial input-channel message for the first control cycle
     std::cout << "[Engine] Publishing initial input message" << std::endl;
     EvolveWorldMapping();  // Update sensors first
     dmodel_publish_input_message();
-    tock(INPUT_DONE);  // Signal d-model to compute
-
-    // Wait for initial torque
-    {
-        int operation_type = OUTPUT_DONE;
-        double parameter = 0.0;
-        pthread_mutex_lock(&engine_output.mutex);
-        while (!engine_output.data_available && !engine_output.terminate && !engine_input.terminate) {
-            pthread_cond_wait(&engine_output.data_ready, &engine_output.mutex);
-        }
-        if (engine_output.data_available) {
-            operation_type = engine_output.operation_type;
-            parameter = engine_output.parameter;
-            engine_output.data_available = false;
-            pthread_cond_signal(&engine_output.data_consumed);
-        }
-        pthread_mutex_unlock(&engine_output.mutex);
-        if (operation_type != OUTPUT_DONE) {
-            process_operation_event(operation_type, parameter, platform_engine ? platform_engine->getTime() : 0.0);
-        }
-    }
 
     std::cout << "[Engine] Entering main Evolve loop" << std::endl;
 
     while (!engine_input.terminate) {
-        if (step_counter % 100 == 0) {
-            std::cout << "[Engine] Evolve step " << step_counter << ", timer=" << timer << ", k=" << p_mapping.k << std::endl;
+        // Paper-aligned cycle sequence:
+        // 1. Signal boundary to output thread (apply buffered operation)
+        pthread_mutex_lock(&cycle_boundary_mutex);
+        cycle_boundary_flag = true;
+        pthread_cond_broadcast(&cycle_boundary_cv);
+        pthread_mutex_unlock(&cycle_boundary_mutex);
+
+        // 2. Signal d-model to compute
+        tock(INPUT_DONE);
+
+        // 3. Wait until the d-model's outputs for this cycle have been applied
+        wait_for_cycle_outputs();
+
+        // 4. Reset timer for this cycle
+        resetTimer(timer);
+
+        // 5. Evolve until the cycle completes, with the torque just applied
+        bool cycle_completed = false;
+        while (!cycle_completed && !engine_input.terminate && step_counter < SIM_CONFIG.max_steps) {
+            if (step_counter % 100 == 0) {
+                std::cout << "[Engine] Evolve step " << step_counter << ", timer=" << timer << ", k=" << p_mapping.k << std::endl;
+            }
+            cycle_completed = Evolve(timer);
+            ++step_counter;
         }
 
-        // Physics evolves with CURRENT torque (already applied)
-        const bool cycle_completed = Evolve(timer);
-
-        if (cycle_completed) {
-            // Cycle boundary: get NEW torque for next cycle BEFORE physics runs
-            // 1. Update world sensors
+        if (step_counter >= SIM_CONFIG.max_steps) {
+            // Terminate closes the final sensor frame in the generated controller.
             EvolveWorldMapping();
-
-            // 2. Reset timer for next cycle
-            resetTimer(timer);
-
-            // 3. Publish new sensor snapshot
-            dmodel_publish_input_message();
-
-            // 4. Signal d-model to compute
-            tock(INPUT_DONE);
-
-            // 5. Wait for controller output and apply BEFORE next Evolve
-            int operation_type = OUTPUT_DONE;
-            double parameter = 0.0;
+            dmodel_publish_input_message(true);
             pthread_mutex_lock(&engine_output.mutex);
-            while (!engine_output.data_available && !engine_output.terminate && !engine_input.terminate) {
-                pthread_cond_wait(&engine_output.data_ready, &engine_output.mutex);
-            }
-            if (engine_output.data_available) {
-                operation_type = engine_output.operation_type;
-                parameter = engine_output.parameter;
-                engine_output.data_available = false;
-                pthread_cond_signal(&engine_output.data_consumed);
-            }
+            engine_output.terminate = true;
+            pthread_cond_broadcast(&engine_output.data_consumed);
             pthread_mutex_unlock(&engine_output.mutex);
-
-            if (operation_type != OUTPUT_DONE) {
-                process_operation_event(operation_type, parameter, platform_engine ? platform_engine->getTime() : 0.0);
-            }
-        }
-
-        if (++step_counter >= SIM_CONFIG.max_steps) {
-            std::cout << "[Engine] Simulation complete, sending terminate" << std::endl;
-            tock(INPUT_TERMINATE);
             break;
         }
+
+        // 6. Update world sensors and publish next input snapshot
+        EvolveWorldMapping();
+        dmodel_publish_input_message();
     }
 
     std::cout << "[Engine] Physics engine thread exiting" << std::endl;
@@ -598,7 +592,8 @@ void* engine_thread(void* arg) {
  *
  * Paper semantics: Buffer outputs received during a cycle, apply at boundary.
  * This ensures discrete effects align with the control tick and keeps
- * currentCycle and k in lockstep.
+ * currentCycle and k in lockstep. The d-model ends each cycle with Done, and
+ * the engine thread waits at the boundary until the buffered operation is applied.
  */
 void* output_processing_thread(void* arg) {
     (void)arg;
@@ -609,34 +604,44 @@ void* output_processing_thread(void* arg) {
     double buffered_parameter = 0.0;
     bool have_buffered_operation = false;
     
-    while (!engine_output.terminate) {
-        int operation_type = OUTPUT_DONE;
-        double parameter = 0.0;
-        double timestamp = 0.0;
-        
-        // Non-blocking check for d-model outputs
-        pthread_mutex_lock(&engine_output.mutex);
-        if (engine_output.data_available && !engine_output.terminate) {
-            operation_type = engine_output.operation_type;
-            parameter = engine_output.parameter;
-            timestamp = engine_output.timestamp;
-            engine_output.data_available = false;
-            pthread_cond_signal(&engine_output.data_consumed);
-            
-            // Buffer this output (keep most recent within the cycle)
-            if (operation_type != OUTPUT_DONE) {
-                buffered_operation = operation_type;
-                buffered_parameter = parameter;
-                have_buffered_operation = true;
-            }
+    int operation_type = OUTPUT_DONE;
+    double parameter = 0.0;
+    double timestamp = 0.0;
+
+    // Blocks until the d-model writes an output; false once the engine terminates
+    while (ReceiveFromDModel(&operation_type, &parameter, &timestamp)) {
+        // Buffer this output (keep most recent within the cycle)
+        if (operation_type != OUTPUT_DONE) {
+            buffered_operation = operation_type;
+            buffered_parameter = parameter;
+            have_buffered_operation = true;
+            continue;
         }
-        pthread_mutex_unlock(&engine_output.mutex);
-        
-        // In lockstep mode, outputs are applied directly by engine_thread after tock(INPUT_DONE).
-        // Keep the thread alive for compatibility, but do not mutate mapping state here.
-        
-        // Small sleep to avoid busy-wait
-        usleep(100);
+
+        // Done ends the d-model's cycle: wait for the cycle boundary signaled by engine_thread
+        pthread_mutex_lock(&cycle_boundary_mutex);
+        while (!cycle_boundary_flag && !engine_output.terminate) {
+            pthread_cond_wait(&cycle_boundary_cv, &cycle_boundary_mutex);
+        }
+        pthread_mutex_unlock(&cycle_boundary_mutex);
+        if (engine_output.terminate) {
+            break;
+        }
+
+        // Apply buffered operation at cycle boundary (paper-aligned)
+        if (have_buffered_operation) {
+            process_operation_event(buffered_operation, buffered_parameter,
+                                    platform_engine ? platform_engine->getTime() : 0.0);
+            buffered_operation = OUTPUT_DONE;
+            buffered_parameter = 0.0;
+            have_buffered_operation = false;
+        }
+
+        // Release the engine thread, which waits for this before the next cycle
+        pthread_mutex_lock(&cycle_boundary_mutex);
+        cycle_boundary_flag = false;
+        pthread_cond_broadcast(&cycle_boundary_cv);
+        pthread_mutex_unlock(&cycle_boundary_mutex);
     }
     
     std::cout << "[Engine] Output processing thread exiting" << std::endl;
@@ -667,6 +672,11 @@ static void signal_handler(int sig) {
     pthread_cond_broadcast(&inputChannelCv);
     pthread_mutex_unlock(&inputChannelMutex);
 
+    // Wake a thread waiting at the cycle boundary
+    pthread_mutex_lock(&cycle_boundary_mutex);
+    pthread_cond_broadcast(&cycle_boundary_cv);
+    pthread_mutex_unlock(&cycle_boundary_mutex);
+
     // Restore default handling and re-raise to terminate the process on Ctrl+C
     signal(SIGINT, SIG_DFL);
     signal(SIGTERM, SIG_DFL);
@@ -696,10 +706,13 @@ engine_threads_t start_engine_runtime() {
         std::exit(EXIT_FAILURE);
     }
     
-    // Output thread no longer applies operations; kept optional for compatibility.
-    threads.output_thread_id = 0;
+    status = pthread_create(&threads.output_thread_id, nullptr, output_processing_thread, nullptr);
+    if (status != 0) {
+        std::cerr << "Error creating engine output thread: " << strerror(status) << std::endl;
+        std::exit(EXIT_FAILURE);
+    }
 
-    std::cout << "[Engine] Physics engine runtime online with input thread" << std::endl;
+    std::cout << "[Engine] Physics engine runtime online with input and output threads" << std::endl;
     return threads;
 }
 
@@ -719,6 +732,11 @@ void shutdown_engine(engine_threads_t engine_threads) {
     pthread_cond_broadcast(&engine_output.data_ready);
     pthread_cond_broadcast(&engine_output.data_consumed);
     pthread_mutex_unlock(&engine_output.mutex);
+
+    // Wake a thread waiting at the cycle boundary
+    pthread_mutex_lock(&cycle_boundary_mutex);
+    pthread_cond_broadcast(&cycle_boundary_cv);
+    pthread_mutex_unlock(&cycle_boundary_mutex);
 
     pthread_join(engine_threads.input_thread_id, nullptr);
     if (engine_threads.output_thread_id) {
