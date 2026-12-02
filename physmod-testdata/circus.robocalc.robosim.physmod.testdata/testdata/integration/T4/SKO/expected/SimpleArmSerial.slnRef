@@ -1,6 +1,6 @@
 SolutionRef {
 	expression Local { name tau type "vector(real,2)" }
-	method SKO::PlatformMapping
+	method PlatformMapping
 	order 1
 constraint " (tau) [ t == 0] ==zeroVec(2)"
 constraint " (tau(0)) [ t == t] ==p_mapping.SimpleArmSerial.IntermediateLink.WristJoint.WristActuator.TorqueIn"
@@ -205,7 +205,7 @@ constraint " (theta) [ t == 0] ==zeroVec(2)"
 }
 SolutionRef {
 	expression Local { name sensor_outputs type "real" }
-	method SKO::SensorOutputMapping
+	method SensorOutputMapping
 	order 11
 constraint " (BaseLink_BaseSensor_SignalIn) [ t == t] ==BaseLink_BaseSensor_MeasurementOut"
 }

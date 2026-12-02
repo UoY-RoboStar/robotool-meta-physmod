@@ -16,7 +16,6 @@ add_library(physics_engine STATIC
     src/platform1_engine.cpp
     src/platform_mapping_adapter.cpp
     src/utils.cpp
-    # World mapping provides gravity sensor to platform mapping
     src/world_engine.cpp
     src/world_mapping.cpp
     src/object1_entity.hpp
@@ -61,3 +60,7 @@ target_link_libraries(visualization_server
     MeshcatCpp::MeshcatCpp
 )
 target_compile_definitions(visualization_server PRIVATE HAS_MESHCAT=1)
+
+add_executable(sensor_event sensor_event.c sensor_event.cpp src/dmodel_interface.cpp)
+target_include_directories(sensor_event PRIVATE src)
+target_link_libraries(sensor_event PRIVATE physics_engine Threads::Threads Eigen3::Eigen)

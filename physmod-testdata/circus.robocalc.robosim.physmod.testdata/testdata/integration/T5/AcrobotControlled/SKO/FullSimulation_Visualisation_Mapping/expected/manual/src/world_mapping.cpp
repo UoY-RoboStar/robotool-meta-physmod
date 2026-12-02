@@ -1,8 +1,4 @@
-// world_mapping.cpp - Computes sensor readings from world and platform state
-//
-// This implements IPlatformWorldMapping::computeSensorReadings for sensors
-// that require world state (e.g., gravity, object positions, distances).
-// Platform sensors (joint encoders) are copied from platform_state here.
+// Publish the Acrobot joint encoders from the platform state.
 
 #include "interfaces.hpp"
 #include "platform1_state.hpp"
@@ -17,12 +13,6 @@ public:
         const IWorldState& /*world_state*/,
         const IPlatformState& platform_state,
         sensor_data_t& out) override {
-        // World sensor: gravity vector (world-frame 3D vector)
-        // This is the ONLY world-dependent sensor for the Acrobot.
-        out.World.gravity_world[0] = 0.0;
-        out.World.gravity_world[1] = 0.0;
-        out.World.gravity_world[2] = -9.81;
-
         const platform1::State& state = static_cast<const platform1::State&>(platform_state);
 
         out.AcrobotControlled.BaseLink.ShoulderEncoder.AngleOut =
@@ -34,13 +24,6 @@ public:
         out.AcrobotControlled.Link1.ElbowEncoder.VelocityOut =
             state.Link1_ElbowEncoder_VelocityOut;
 
-        // Mirror into world mapping snapshot (optional; allows debugging)
-        w_mapping.World.gravity_world[0] = out.World.gravity_world[0];
-        w_mapping.World.gravity_world[1] = out.World.gravity_world[1];
-        w_mapping.World.gravity_world[2] = out.World.gravity_world[2];
-
-        // NOTE: Platform sensors (joint encoders, dynamics sensor) are NOT set here.
-        // They are copied directly from platform state by platform_mapping_adapter.cpp.
         out.time = 0.0; // Orchestrator will set if needed
     }
     

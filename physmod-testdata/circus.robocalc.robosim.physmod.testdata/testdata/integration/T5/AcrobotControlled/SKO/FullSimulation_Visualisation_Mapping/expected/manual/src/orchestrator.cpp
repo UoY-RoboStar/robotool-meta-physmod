@@ -157,10 +157,7 @@ static void dmodel_publish_input_message(void) {
     }
     
     // Read sensor values from p_mapping into combined struct (robot sensors only)
-    inputRegister.sensors.shoulderAngle = p_mapping.AcrobotControlled.BaseLink.ShoulderEncoder.AngleOut;
-    inputRegister.sensors.shoulderVelocity = p_mapping.AcrobotControlled.BaseLink.ShoulderEncoder.VelocityOut;
-    inputRegister.sensors.elbowAngle = p_mapping.AcrobotControlled.Link1.ElbowEncoder.AngleOut;
-    inputRegister.sensors.elbowVelocity = p_mapping.AcrobotControlled.Link1.ElbowEncoder.VelocityOut;
+    inputRegister.sensors = read_sensorUpdate(&p_mapping);
     
     // Mark combined sensor event as pending
     inputRegister.sensorPending = true;
@@ -175,12 +172,12 @@ static void dmodel_publish_input_message(void) {
 #pragma region platform_mapping
 /**
  * Maps an operation type code to its human-readable name.
- * @param operation_type One of OUTPUT_CONTROL_IN, OUTPUT_DONE.
+ * @param operation_type One of OUTPUT_APPLY_TORQUE, OUTPUT_DONE.
  * @return Null-terminated string name for logging and mapping.
  */
 static const char* to_operation_name(int operation_type) {
     switch (operation_type) {
-        case OUTPUT_CONTROL_IN: return "ControlIn";
+        case OUTPUT_APPLY_TORQUE: return "ApplyTorque";
         case OUTPUT_DONE:       return "Done";
         default:                return "Unknown";
     }
@@ -196,7 +193,7 @@ static void process_operation_event(int operation_type, double parameter, double
     std::cout << "[Engine] Received operation: " << operation_name
               << " param=" << parameter << " at time " << log_time << std::endl;
 
-    if (strcmp(operation_name, "ControlIn") == 0) {
+    if (strcmp(operation_name, "ApplyTorque") == 0) {
         // Acrobot controller command: ControlIn is the scalar input u.
         // The platform computes joint torques as tau = B_ctrl * u during physics_update().
         p_mapping.AcrobotControlled.Link1.ElbowJoint.ElbowMotor.ControlIn = parameter;

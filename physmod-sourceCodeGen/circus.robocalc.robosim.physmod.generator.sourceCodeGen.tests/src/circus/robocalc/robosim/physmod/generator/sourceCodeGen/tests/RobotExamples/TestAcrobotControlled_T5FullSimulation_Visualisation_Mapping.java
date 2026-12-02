@@ -19,7 +19,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 import org.eclipse.xtext.generator.InMemoryFileSystemAccess;
-import org.eclipse.xtext.testing.util.ParseHelper;
+import org.eclipse.emf.common.util.URI;
+import org.eclipse.emf.ecore.resource.ResourceSet;
 import org.eclipse.xtext.testing.InjectWith;
 import org.eclipse.xtext.testing.extensions.InjectionExtension;
 import org.junit.jupiter.api.Tag;
@@ -53,6 +54,9 @@ public class TestAcrobotControlled_T5FullSimulation_Visualisation_Mapping {
 
     private static final List<String> STAGE2_GENERATED_FILES = List.of(
         "dmodel_data.h",
+        "dmodel_interface.h",
+        "dmodel_interface.cpp",
+        "platform_mapping.h",
         "interfaces.hpp",
         "orchestrator.cpp",
         "orchestrator.h",
@@ -69,11 +73,8 @@ public class TestAcrobotControlled_T5FullSimulation_Visualisation_Mapping {
         "acrobot_controller.c",
         "AcrobotSwingUpLQRModule_generated.c",
         "PickPlace.c",
-        "dmodel_interface.cpp",
-        "dmodel_interface.h",
         "object1_entity.hpp",
         "object2_entity.hpp",
-        "platform_mapping.h",
         "world_stubs.cpp",
         "world_engine.cpp",
         "world_mapping.cpp",
@@ -102,6 +103,9 @@ public class TestAcrobotControlled_T5FullSimulation_Visualisation_Mapping {
     @Test
     public void testFullSimulationWithVisualisationMapping() throws Exception {
         Path tempDir = tempRoot();
+        if (Files.exists(tempDir)) {
+            deleteDirectory(tempDir);
+        }
 
         Path input = InputCheck.valid(scenarioRoot().resolve("input").resolve("AcrobotControlled.slnRef"));
         assertTrue(Files.exists(input), "Missing input slnRef: " + input);
@@ -109,9 +113,13 @@ public class TestAcrobotControlled_T5FullSimulation_Visualisation_Mapping {
         String slnRefText = Files.readString(input);
 
         Injector injector = new SlnRefStandaloneSetup().createInjectorAndDoEMFRegistration();
-        @SuppressWarnings("unchecked")
-        ParseHelper<SlnRefs> slnRefParseHelper = injector.getInstance(ParseHelper.class);
-        SlnRefs slnRefs = slnRefParseHelper.parse(slnRefText);
+        Path project = Files.createDirectories(tempDir.resolve("project"));
+        Path mapping = TestData.path("integration/T4/AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping");
+        Files.copy(mapping.resolve("input/mapping.pm"), project.resolve("mapping.pm"), StandardCopyOption.REPLACE_EXISTING);
+        Files.copy(mapping.resolve("expected/mapping.slnRef"), project.resolve("mapping.slnRef"), StandardCopyOption.REPLACE_EXISTING);
+        Path engine = Files.copy(input, project.resolve(input.getFileName()), StandardCopyOption.REPLACE_EXISTING);
+        ResourceSet resources = injector.getInstance(ResourceSet.class);
+        SlnRefs slnRefs = (SlnRefs)resources.getResource(URI.createFileURI(engine.toAbsolutePath().toString()), true).getContents().get(0);
         assertNotNull(slnRefs, "Failed to parse SlnRefs");
         assertTrue(slnRefs.eResource().getErrors().isEmpty(), "Parsing errors: " + slnRefs.eResource().getErrors());
 
@@ -132,7 +140,8 @@ public class TestAcrobotControlled_T5FullSimulation_Visualisation_Mapping {
         String oldFormat = System.getProperty("physmod.output.format");
         String oldVelocityLogging = System.getProperty("physmod.velocity.logging");
         try {
-            System.setProperty("physmod.generation.mode", "FULL_SIMULATION_VISUALISATION");
+            System.setProperty("physmod.generation.mode", "FULL_SIMULATION_MAPPING");
+            System.setProperty("physmod.visualisation.enabled", "true");
             System.setProperty("physmod.output.format", "cpp");
             System.setProperty("physmod.velocity.logging", "true");
 
@@ -202,6 +211,7 @@ public class TestAcrobotControlled_T5FullSimulation_Visualisation_Mapping {
             assertTrue(runProcess(new String[]{"cmake", "--build", "."}, manualBuild, 240),
                 "CMake build failed");
 
+            assertTrue(runProcess(new String[]{"./sensor_event"}, manualBuild, 15), "Incorrect controller event payload");
             Files.deleteIfExists(manualLog);
             assertTrue(runPhysicsTest(manualBuild, manualLog, manualOrchestrator),
                 "physics_test execution failed");
@@ -331,6 +341,10 @@ public class TestAcrobotControlled_T5FullSimulation_Visualisation_Mapping {
         assertTrue(Files.exists(cmakeTemplate), "Missing expected harness CMakeLists.txt");
         Path manualDir = manualBuild.getParent();
         Files.copy(cmakeTemplate, manualDir.resolve("CMakeLists.txt"), StandardCopyOption.REPLACE_EXISTING);
+
+        for (String probe : List.of("sensor_event.c", "sensor_event.cpp")) {
+            Files.copy(cmakeTemplate.resolveSibling(probe), manualDir.resolve(probe), StandardCopyOption.REPLACE_EXISTING);
+        }
 
         // Ensure engine_interface.cpp is present as the harness entrypoint
         Path engineIfFromManual = scenarioRoot().resolve("manual").resolve("engine_interface.cpp");

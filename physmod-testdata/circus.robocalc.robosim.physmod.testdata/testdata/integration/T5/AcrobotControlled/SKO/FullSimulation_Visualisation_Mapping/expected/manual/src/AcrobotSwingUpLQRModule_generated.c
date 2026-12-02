@@ -1508,7 +1508,7 @@ void *control(void *arg) {
 
 			if (_output_.type == M_AcrobotSwingUpLQRModule_output_ApplyTorque) {
 				float tau = _output_.data.ApplyTorque.v1;
-				registerWrite(&(OperationData){OUTPUT_CONTROL_IN, 1, {(double)tau}, 0.0});
+				registerWrite(&(OperationData){OUTPUT_APPLY_TORQUE, 1, {(double)tau}, 0.0});
 			}
 			else if (_output_.type == M_AcrobotSwingUpLQRModule_output__done_) {
 				registerWrite(&(OperationData){OUTPUT_DONE, 0, {0.0}, 0.0});

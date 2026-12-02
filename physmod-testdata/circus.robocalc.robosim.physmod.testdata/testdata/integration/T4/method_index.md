@@ -32,6 +32,9 @@ Each method listed here maps to the data directory it uses. Data directories con
 | [MappingPMIntegrationTest] | testMappingPMInputEvent_sensorUpdate | [AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/](AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/) |
 | [MappingGeneratorTest] | testLoadAcrobotMappingPm | [Examples/RobotExamples/Acrobot_SKO_controlled/](../../../../../Examples/RobotExamples/Acrobot_SKO_controlled/) |
 | [MappingGeneratorTest] | testGenerateMappingSlnRef | [Examples/RobotExamples/Acrobot_SKO_controlled/](../../../../../Examples/RobotExamples/Acrobot_SKO_controlled/) |
+| [MappingGeneratorTest] | testGenerateSimpleArmMappingSlnRef | [SimpleArm/Mapping/](SimpleArm/Mapping/) |
+| [MappingGeneratorTest] | testGenerateSimpleArmMappingSlnRefFromMappingAlone | [SimpleArm/Mapping/](SimpleArm/Mapping/) |
+| [MappingGeneratorTest] | testPredicateThatCannotBeTranslatedIsReported | [SimpleArm/Mapping/](SimpleArm/Mapping/) |
 | [Vis_integrationTest] | test_Visual_Appended_SlnRef | [vis/](vis/) |
 | [Vis_AlgebraicConstraints_Test] | test_Algebraic_Constraints_T_Eq_T | [vis/](vis/) |
 | [ClosedChainSKOIntegrationTest] | testClosedChainGuidedChoice | [ClosedChain/SKO/](ClosedChain/SKO/) |

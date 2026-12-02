@@ -1,6 +1,6 @@
 SolutionRef {
 	expression Local { name u type "vector(real,1)" }
-	method SKO::PlatformMapping
+	method PlatformMapping
 	order 0
 constraint " (u) [ t == 0] ==zeroVec(1)"
 constraint " (u(0)) [ t == t] ==p_mapping.AcrobotControlled.Link1.ElbowJoint.ElbowMotor.ControlIn"
@@ -300,7 +300,7 @@ constraint " (Link1.ElbowJoint.ElbowEncoder.VelocityOut) [ t == t] ==Link1.Elbow
 }
 SolutionRef {
 	expression Local { name sensor_outputs type "real" }
-	method SKO::SensorOutputMapping
+	method SensorOutputMapping
 	order 14
 input Local { name theta type "vector(real,2)" }
 input Local { name d_theta type "vector(real,2)" }

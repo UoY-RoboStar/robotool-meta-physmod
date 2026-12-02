@@ -1,6 +1,6 @@
 SolutionRef {
 	expression Local { name tau type "vector(real,2)" }
-	method SKO::PlatformMapping
+	method PlatformMapping
 	order 1
 input Local { name n type "int" }
 constraint " (n) [ t == 0] ==3"

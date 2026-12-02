@@ -173,6 +173,10 @@ class SolutionLib {
                         solution.method = "Visual"
                         return Vis_gen.Visual.asReference(solution)
                     }
+                    case "PlatformMapping":
+                        return Mapping_gen.PlatformMapping.asReference(solution)
+                    case "SensorOutputMapping":
+                        return Mapping_gen.SensorOutputMapping.asReference(solution)
                     default:
                         return solution
                 }
@@ -188,6 +192,10 @@ class SolutionLib {
                         solution.method = "Visual"
                         return Vis_gen.Visual.asReference(solution)
                     }
+                    case "PlatformMapping":
+                        return Mapping_gen.PlatformMapping.asReference(solution)
+                    case "SensorOutputMapping":
+                        return Mapping_gen.SensorOutputMapping.asReference(solution)
                     default:
                         return solution
                 }

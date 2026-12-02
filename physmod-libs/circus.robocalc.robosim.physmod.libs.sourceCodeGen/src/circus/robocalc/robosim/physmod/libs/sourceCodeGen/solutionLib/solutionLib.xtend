@@ -11,6 +11,7 @@ import circus.robocalc.robosim.physmod.slnRef.slnRef.SlnRef
 import circus.robocalc.robosim.physmod.libs.sourceCodeGen.formulation.Vis
 import circus.robocalc.robosim.physmod.libs.sourceCodeGen.formulation.Actuator
 import circus.robocalc.robosim.physmod.libs.sourceCodeGen.formulation.Sensor
+import circus.robocalc.robosim.physmod.libs.sourceCodeGen.formulation.Mapping
 
 class SolutionRef {
     public var Local expression
@@ -61,12 +62,28 @@ enum Formulation {
 }
 
 class SolutionLib {
+    /** The branch a prefixed method name selects; the prefix is a formulation, or the shared class that holds the method. */
+    static def Formulation branchFor(String prefix, String method) {
+        val sharedMethods = switch prefix {
+            case "Mapping": #["PlatformMapping", "SensorOutputMapping"]
+            case "Actuator": #["ControlledActuator"]
+            case "Sensor": #["JointEncoderAngle", "JointEncoderVelocity"]
+        }
+        if (sharedMethods !== null) {
+            if (!sharedMethods.contains(method)) throw new IllegalArgumentException("Unknown " + prefix + " method: " + method)
+            return Formulation.SKO
+        }
+        if (!Formulation.values.exists[name == prefix])
+            throw new IllegalArgumentException("Unknown method prefix: " + prefix + "::" + method)
+        return Formulation.valueOf(prefix)
+    }
+
     static def returnSolution(Formulation formulation, SlnRef solution) {
         switch formulation {
             case SKO:
                 switch solution.method {
                     case "PlatformMapping":
-                        return SKO.PlatformMapping.asSolution(solution)
+                        return Mapping.PlatformMapping.asSolution(solution)
                     case "Eval":
                         return SKO.Eval.asSolution(solution)
                     case "NewtonEulerInverseDynamics":
@@ -110,7 +127,7 @@ class SolutionLib {
                     case "ControlledActuator":
                         return Actuator.ControlledActuator.asSolution(solution)
                     case "SensorOutputMapping":
-                        return SKO.SensorOutputMapping.asSolution(solution)
+                        return Mapping.SensorOutputMapping.asSolution(solution)
                     case "JointEncoderAngle":
                         return Sensor.JointEncoderAngle.asSolution(solution)
                     case "JointEncoderVelocity":
@@ -132,6 +149,10 @@ class SolutionLib {
                         return Vis.Visual.asSolution(solution)
                     case "GeomExtraction":
                         return Vis.GeomExtraction.asSolution(solution)
+                    case "PlatformMapping":
+                        return Mapping.PlatformMapping.asSolution(solution)
+                    case "SensorOutputMapping":
+                        return Mapping.SensorOutputMapping.asSolution(solution)
                     default:
                         throw new IllegalArgumentException("Unknown CGA method: " + solution.method)
                 }
@@ -153,6 +174,10 @@ class SolutionLib {
                         return Vis.Visual.asSolution(solution)
                     case "GeomExtraction":
                         return Vis.GeomExtraction.asSolution(solution)
+                    case "PlatformMapping":
+                        return Mapping.PlatformMapping.asSolution(solution)
+                    case "SensorOutputMapping":
+                        return Mapping.SensorOutputMapping.asSolution(solution)
                     default:
                         throw new IllegalArgumentException("Unknown FEATHERSTONE method: " + solution.method)
                 }

@@ -57,7 +57,7 @@ constraint " (L3_geom . geomVal) [ t == 0] ==[| 1.0 , 1.0 , 0.5 |]"
 }
 SolutionRef {
 	expression Local { name sensor_outputs type "real" }
-	method SKO::SensorOutputMapping
+	method SensorOutputMapping
 	order 2
 constraint " (BaseLink_BaseSensor_SignalIn) [ t == t] ==BaseLink_BaseSensor_MeasurementOut"
 }

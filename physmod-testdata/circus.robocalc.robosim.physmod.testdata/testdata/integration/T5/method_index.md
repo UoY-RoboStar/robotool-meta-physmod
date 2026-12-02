@@ -20,6 +20,7 @@ Each method listed here maps to the data directory it uses. Data directories con
 | [SolutionToCppGeneratorTest] | testArithmeticExpressions | [SKO/default/](SKO/default/) |
 | [SolutionToCppGeneratorTest] | testDataStructureExpressions | [SKO/default/](SKO/default/) |
 | [SolutionToCppGeneratorTest] | testAllGeneratedCodeCompiles | [SKO/default/](SKO/default/) |
+| [MappingInputsTest] | testMissingInputs | [../T4/SimpleArm/Mapping/](../T4/SimpleArm/Mapping/) |
 
 ## Integration tests
 
@@ -27,6 +28,7 @@ Each method listed here maps to the data directory it uses. Data directories con
 | --- | --- | --- |
 | [TestSKO_T5FullSimulation] | testFullSimulation | [SKO/fullSimulation/](SKO/fullSimulation/) |
 | [TestSKO_T5FullSimulation_Visualisation] | testFullSimulationWithVisualisation | [SKO/fullSimulation_visualisation/](SKO/fullSimulation_visualisation/) |
+| [TestSKO_T5FullSimulation_Mapping] | testSimpleArmMapping | [SKO/fullSimulation_mapping/](SKO/fullSimulation_mapping/) |
 | [TestSKO_T5Standalone] | testStandaloneModeWithTrajectory | [SKO/standalone/](SKO/standalone/) |
 | [TestSKO_T5Standalone_Visualisation] | testStandaloneVisualisationMode | [../T4/SKO/expected/SimpleArmSerial.slnRef](../T4/SKO/expected/SimpleArmSerial.slnRef) |
 | [TestSKO_T5Latex] | testLatexGeneration | [SKO/latex/](SKO/latex/) |
@@ -45,10 +47,21 @@ Each method listed here maps to the data directory it uses. Data directories con
 | [FourBarClosedChainSourceCodeGenTest] | testClosedChainSlnRefGeneratesSolutionDsl | [../T4/ClosedChain/SKO/expected/FourBarPlanarLinkage.slnRef](../T4/ClosedChain/SKO/expected/FourBarPlanarLinkage.slnRef) |
 | [FourBarClosedChainStandaloneVisualisationTest] | testStandaloneVisualisationMode | [../T4/ClosedChain/SKO/expected/FourBarPlanarLinkage.slnRef](../T4/ClosedChain/SKO/expected/FourBarPlanarLinkage.slnRef) |
 
+## Regression tests
+
+These tests mitigate against regressions due to previous bugs.
+
+| Test class | Test method | Regression |
+| --- | --- | --- |
+| [GenerationRepeatabilityTest] | testOutputDoesNotDependOnEarlierGenerations | The sensor and actuator paths of one model appeared in the files generated for the next model in the same session. |
+
 <!-- Test source files -->
 [SolutionToCppGeneratorTest]: ../../../../../physmod-sourceCodeGen/circus.robocalc.robosim.physmod.generator.sourceCodeGen.tests/src/circus/robocalc/robosim/physmod/generator/sourceCodeGen/tests/SolutionToCppGeneratorTest.java
+[MappingInputsTest]: ../../../../../physmod-sourceCodeGen/circus.robocalc.robosim.physmod.generator.sourceCodeGen.tests/src/circus/robocalc/robosim/physmod/generator/sourceCodeGen/tests/unitTests/MappingInputsTest.java
+[GenerationRepeatabilityTest]: ../../../../../physmod-sourceCodeGen/circus.robocalc.robosim.physmod.generator.sourceCodeGen.tests/src/circus/robocalc/robosim/physmod/generator/sourceCodeGen/tests/regressionTests/GenerationRepeatabilityTest.java
 [TestSKO_T5FullSimulation]: ../../../../../physmod-sourceCodeGen/circus.robocalc.robosim.physmod.generator.sourceCodeGen.tests/src/circus/robocalc/robosim/physmod/generator/sourceCodeGen/tests/TestSKO_T5FullSimulation.java
 [TestSKO_T5FullSimulation_Visualisation]: ../../../../../physmod-sourceCodeGen/circus.robocalc.robosim.physmod.generator.sourceCodeGen.tests/src/circus/robocalc/robosim/physmod/generator/sourceCodeGen/tests/TestSKO_T5FullSimulation_Visualisation.java
+[TestSKO_T5FullSimulation_Mapping]: ../../../../../physmod-sourceCodeGen/circus.robocalc.robosim.physmod.generator.sourceCodeGen.tests/src/circus/robocalc/robosim/physmod/generator/sourceCodeGen/tests/TestSKO_T5FullSimulation_Mapping.java
 [TestSKO_T5Standalone]: ../../../../../physmod-sourceCodeGen/circus.robocalc.robosim.physmod.generator.sourceCodeGen.tests/src/circus/robocalc/robosim/physmod/generator/sourceCodeGen/tests/TestSKO_T5Standalone.java
 [TestSKO_T5Standalone_Visualisation]: ../../../../../physmod-sourceCodeGen/circus.robocalc.robosim.physmod.generator.sourceCodeGen.tests/src/circus/robocalc/robosim/physmod/generator/sourceCodeGen/tests/TestSKO_T5Standalone_Visualisation.java
 [TestSKO_T5Latex]: ../../../../../physmod-sourceCodeGen/circus.robocalc.robosim.physmod.generator.sourceCodeGen.tests/src/circus/robocalc/robosim/physmod/generator/sourceCodeGen/tests/TestSKO_T5Latex.java

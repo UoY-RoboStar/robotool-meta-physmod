@@ -1,6 +1,6 @@
 SolutionRef {
 	expression Local { name u type "vector(real,1)" }
-	method SKO::PlatformMapping
+	method PlatformMapping
 	order 0
 constraint " (u) [ t == 0] ==zeroVec(1)"
 constraint " (u(0)) [ t == t] ==p_mapping.AcrobotControlled.Link1.ElbowJoint.ElbowMotor.ControlIn"

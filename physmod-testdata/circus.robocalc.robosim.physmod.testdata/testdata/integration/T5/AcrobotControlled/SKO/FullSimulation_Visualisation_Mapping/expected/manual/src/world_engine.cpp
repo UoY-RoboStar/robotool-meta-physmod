@@ -1,37 +1,15 @@
-// world_engine.cpp - Minimal world model for Acrobot
-//
-// This example does not include pick-and-place objects (no red/green blocks).
-// The only world responsibility required by the Acrobot controller is providing
-// a gravity vector (world frame) via the platform mapping.
-
+// Acrobot gravity is applied by the platform dynamics.
 #include <vector>
 #include <Eigen/Dense>
 
 #include "interfaces.hpp"
-#include "platform_mapping.h"
-
-// Platform mapping is defined in platform1_engine.cpp
-extern "C" mapping_state_t p_mapping;
-
-// World mapping snapshot is defined in platform1_engine.cpp
-extern mapping_state_t w_mapping;
 
 namespace {
 struct DummyWorldState : public IWorldState {};
 
 class MinimalWorldEngine final : public IWorldEngine {
 public:
-    void initialise() override {
-        // Provide constant Earth gravity (world frame)
-        p_mapping.World.gravity_world[0] = 0.0;
-        p_mapping.World.gravity_world[1] = 0.0;
-        p_mapping.World.gravity_world[2] = -9.81;
-
-        // Mirror into world snapshot (optional)
-        w_mapping.World.gravity_world[0] = p_mapping.World.gravity_world[0];
-        w_mapping.World.gravity_world[1] = p_mapping.World.gravity_world[1];
-        w_mapping.World.gravity_world[2] = p_mapping.World.gravity_world[2];
-    }
+    void initialise() override {}
 
     void update() override {}
 

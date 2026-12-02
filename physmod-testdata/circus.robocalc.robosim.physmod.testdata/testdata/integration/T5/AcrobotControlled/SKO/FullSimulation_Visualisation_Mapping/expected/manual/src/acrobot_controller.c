@@ -114,32 +114,18 @@ int acrobot_main(int argc, char* argv[]) {
 
     for (;;) {
         int input_type;
-        EventData input_event;
-        if (!registerRead(&input_type, &input_event, sizeof(input_event))) {
+        AcrobotSensorState sensors;
+        if (!registerRead(&input_type, &sensors, sizeof(sensors))) {
             break;
         }
         
         // Process sensor events (robot sensors only)
         switch (input_type) {
-            case INPUT_SHOULDER_ANGLE:
-                if (input_event.occurred) {
-                    shoulder_angle = input_event.value;
-                }
-                continue;  // Wait for more sensors
-            case INPUT_SHOULDER_VELOCITY:
-                if (input_event.occurred) {
-                    shoulder_velocity = input_event.value;
-                }
-                continue;
-            case INPUT_ELBOW_ANGLE:
-                if (input_event.occurred) {
-                    elbow_angle = input_event.value;
-                }
-                continue;
-            case INPUT_ELBOW_VELOCITY:
-                if (input_event.occurred) {
-                    elbow_velocity = input_event.value;
-                }
+            case INPUT_SENSOR_UPDATE:
+                shoulder_angle = sensors.shoulderAngle;
+                shoulder_velocity = sensors.shoulderVelocity;
+                elbow_angle = sensors.elbowAngle;
+                elbow_velocity = sensors.elbowVelocity;
                 continue;
             case INPUT_TERMINATE:
                 goto exit_loop;
@@ -293,7 +279,9 @@ int acrobot_main(int argc, char* argv[]) {
             prev_balancing_mode = balancing_mode;
         }
 
-        registerWrite(&(OperationData){OUTPUT_CONTROL_IN, 1, {u}, (double)cycle_count * 0.005});
+        registerWrite(&(OperationData){OUTPUT_APPLY_TORQUE, 1, {u}, (double)cycle_count * 0.005});
+        registerWrite(&(OperationData){OUTPUT_DONE, 0, {0}, 0.0});
+        tock(INPUT_DONE);
         cycle_count++;
     }
 

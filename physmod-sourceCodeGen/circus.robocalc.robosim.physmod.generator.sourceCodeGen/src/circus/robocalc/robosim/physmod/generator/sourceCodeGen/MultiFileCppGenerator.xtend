@@ -12,7 +12,12 @@ import org.eclipse.emf.ecore.resource.Resource
 import org.eclipse.xtext.generator.IFileSystemAccess2
 import org.eclipse.xtext.generator.IGeneratorContext
 import circus.robocalc.robosim.physmod.slnDF.slnDF.Solution
-import circus.robocalc.robosim.physmod.libs.sourceCodeGen.formulation.SKO
+import java.util.Map
+import java.util.List
+import java.util.Locale
+import java.util.LinkedHashMap
+import circus.robocalc.robosim.physmod.libs.sourceCodeGen.formulation.Mapping
+import circus.robocalc.robosim.physmod.slnRef.slnRef.SlnRef
 
 /**
  * C++ generator that creates platform_engine.cpp matching SimpleArmHeadless structure
@@ -33,6 +38,68 @@ class MultiFileCppGenerator extends SolutionToCppGenerator {
 
     // Instance variable to store generation mode for use across methods
     private GenerationMode mode = null
+
+    private Map<String, String> actuatorPaths = emptyMap
+    private List<String> sensorPaths = emptyList
+
+    private List<String> mappingEvents = emptyList
+    private List<String> mappingOperations = emptyList
+
+    private val recordDeclarations = new LinkedHashMap<String, String>()
+    private val eventReaders = new LinkedHashMap<String, String>()
+
+    def void addEventPayload(SlnRef ref, String parameter) {
+        val event = ref.expression.name
+        val type = ref.expression.type
+        val prefix = parameter + "."
+        val bindings = Mapping.SensorOutputMapping.sensorBindings(ref)
+        if (!Mapping.SensorOutputMapping.hasRecordPayload(ref)) {
+            if (bindings.exists[value.replaceAll("\\s+", "").startsWith(prefix)])
+                throw new IllegalArgumentException("Regenerate mapping.slnRef with the record type for " + event)
+            return
+        }
+        val sources = new LinkedHashMap<String, String>()
+        for (binding : bindings) {
+            val target = binding.value.replaceAll("\\s+", "")
+            if (!target.startsWith(prefix) || sources.putIfAbsent(target.substring(prefix.length), binding.key) !== null)
+                throw new IllegalArgumentException("Invalid or duplicate field binding for " + event + ": " + binding.value)
+        }
+        val fields = ref.inputs.map[value].toList
+        if (fields.empty || sources.size != fields.size || !sources.keySet.containsAll(fields.map[name].toList) ||
+            fields.map[name].toSet.size != fields.size)
+            throw new IllegalArgumentException("Field bindings for " + event + " must cover every field of " + type + " exactly once")
+        val declaration = new StringBuilder("typedef struct {\n")
+        val reader = new StringBuilder("static inline " + type + " read_" + event + "(const mapping_state_t* mapping) {\n    " + type + " value;\n")
+        for (field : fields) {
+            val cType = switch field.type {
+                case "real": "double"
+                case "boolean", case "bool": "bool"
+                case "int": "int"
+                default: throw new IllegalArgumentException("Unsupported payload type " + type + "." + field.name + ": " + field.type)
+            }
+            declaration.append("    ").append(cType).append(" ").append(field.name).append(";\n")
+            reader.append("    value.").append(field.name).append(" = mapping->")
+                .append(sources.get(field.name).substring("p_mapping.".length)).append(";\n")
+        }
+        declaration.append("} ").append(type).append(";\n\n")
+        val previous = recordDeclarations.putIfAbsent(type, declaration.toString)
+        if (previous !== null && previous != declaration.toString)
+            throw new IllegalArgumentException("Conflicting payload definitions for " + type)
+        eventReaders.put(event, reader.append("    return value;\n}\n\n").toString)
+    }
+
+    def void setSensorPaths(List<String> paths) {
+        sensorPaths = paths
+    }
+
+    def void setMapping(Map<String, String> actuators, List<String> sensors, List<String> events, List<String> operations) {
+        recordDeclarations.clear
+        eventReaders.clear
+        actuatorPaths = actuators
+        sensorPaths = sensors
+        mappingEvents = enumNames(events, #["DONE", "TERMINATE"], "INPUT_")
+        mappingOperations = enumNames(operations, #["DONE"], "OUTPUT_")
+    }
 
     /**
      * Generation mode enumeration
@@ -215,15 +282,6 @@ class MultiFileCppGenerator extends SolutionToCppGenerator {
                 "Consider using FULL_SIMULATION_VISUALISATION mode instead for better integration.")
         }
 
-        // Validate mapping modes
-        if (mode == GenerationMode.FULL_SIMULATION_MAPPING) {
-            val mappingFile = System.getProperty("physmod.mapping.file")
-            if (mappingFile === null || mappingFile.isEmpty()) {
-                System.err.println("[T5 Generator] INFO: FULL_SIMULATION_MAPPING mode selected but no mapping file specified. " +
-                    "Auto-generation will use default mappings.")
-            }
-        }
-
         // Log current configuration if debug mode
         if (System.getProperty("physmod.debug") !== null) {
             System.out.println("[T5 Generator] Configuration validated:")
@@ -364,7 +422,9 @@ class MultiFileCppGenerator extends SolutionToCppGenerator {
                 // Generate orchestrator + auto-generated mapping
                 fsa.generateFile(srcPrefix + "orchestrator.h", generateOrchestratorHeader(solution, platformName, mode))
                 fsa.generateFile(srcPrefix + "orchestrator.cpp", generateOrchestrator(solution, platformName, mode))
-                // TODO: Generate platform_mapping.h from Mapping.pm
+                fsa.generateFile(srcPrefix + "platform_mapping.h", generatePlatformMappingHeader())
+                fsa.generateFile(srcPrefix + "dmodel_interface.h", generateDModelInterfaceHeader())
+                fsa.generateFile(srcPrefix + "dmodel_interface.cpp", generateDModelInterfaceImpl())
                 // TODO: Generate world_mapping.h stub
                 // TODO: Copy template files
             }
@@ -375,7 +435,11 @@ class MultiFileCppGenerator extends SolutionToCppGenerator {
             fsa.generateFile(srcPrefix + "interfaces.hpp", generateInterfacesHeader())
             fsa.generateFile(srcPrefix + "utils.h", generateUtilsHeader())
             fsa.generateFile(srcPrefix + "utils.cpp", generateUtilsImpl())
-            fsa.generateFile(srcPrefix + "platform_mapping_adapter.cpp", generatePlatformMappingAdapter(solution, platformName))
+            if (this.mode == GenerationMode.FULL_SIMULATION_MAPPING) {
+                fsa.generateFile(srcPrefix + "platform_mapping_adapter.cpp", generateMappingAdapter())
+            } else {
+                fsa.generateFile(srcPrefix + "platform_mapping_adapter.cpp", generatePlatformMappingAdapter(solution, platformName))
+            }
         }
 
         if (visualizationEnabled) {
@@ -1331,30 +1395,14 @@ class MultiFileCppGenerator extends SolutionToCppGenerator {
             // In FULL_SIMULATION modes, replace references to p_mapping_* variables with struct accesses
             // For variables that don't exist in the struct (like WristJoint), we need to handle them specially
             // Check if this statement assigns from a p_mapping_* variable
-            var boolean replaced = false
-            for (entry : flatToStruct.entrySet) {
-                val flatName = entry.key
-                if (stmtText.contains(flatName)) {
-                    val structPath = entry.value
-                    // Replace all occurrences of flatName with structPath
-                    stmtText = stmtText.replace(flatName, structPath)
-                    replaced = true
-                }
+            val matcher = java.util.regex.Pattern.compile("\\bp_mapping_[A-Za-z0-9_]+\\b").matcher(stmtText)
+            val replaced = new StringBuffer()
+            while (matcher.find) {
+                val path = flatToStruct.get(matcher.group)
+                matcher.appendReplacement(replaced, java.util.regex.Matcher.quoteReplacement(path ?: "0.0"))
             }
-            
-            // For p_mapping_* variables not in the struct (e.g., WristJoint on IntermediateLink), replace with 0.0
-            val pMappingPattern = java.util.regex.Pattern.compile("p_mapping_[A-Za-z0-9_]+")
-            val matcher = pMappingPattern.matcher(stmtText)
-            var String lastMatch = null
-            while (matcher.find()) {
-                val foundVar = matcher.group()
-                // Replace with 0.0 if it's not in our mapping (e.g., IntermediateLink/WristJoint)
-                if (!flatToStruct.containsKey(foundVar) && foundVar.startsWith("p_mapping_")) {
-                    stmtText = stmtText.replace(foundVar, "0.0")
-                    lastMatch = foundVar
-                }
-            }
-            
+            matcher.appendTail(replaced)
+            stmtText = replaced.toString
             sb.append("    ").append(stmtText).append("\n")
         }
         
@@ -1464,6 +1512,11 @@ class MultiFileCppGenerator extends SolutionToCppGenerator {
      * Output: p_mapping.SimpleArm.BaseLink.ElbowJoint.ElbowJointMotor.TorqueIn
      */
     def String convertFlatNameToStructPath(String flatName) {
+        if (mode == GenerationMode.FULL_SIMULATION_MAPPING) {
+            val path = actuatorPaths.get(flatName)
+            if (path === null) throw new IllegalArgumentException("Missing actuator path for " + flatName)
+            return path
+        }
         // Remove p_mapping_ prefix
         var path = flatName.substring("p_mapping_".length)
         // Replace underscores with dots
@@ -3144,38 +3197,9 @@ void log_mapping_debug(double time, const Eigen::VectorXd& torques, const char* 
      */
     def String generatePlatformMappingAdapter(Solution solution, String platformName) {
         // Collect all sensor output paths from the registry populated by SensorOutputMapping
-        val allSensorPaths = new java.util.LinkedHashSet<String>()
-        val registry = SKO.SensorOutputMapping.getSensorPaths()
-        for (entry : registry.entrySet) {
-            for (sensorEntry : entry.value.entrySet) {
-                val path = sensorEntry.key
-                if (path.startsWith("p_mapping.")) {
-                    allSensorPaths.add(path)
-                }
-            }
-        }
-
-        // Convert p_mapping paths to C++ struct access paths.
-        // The registry paths already use dots for struct access
-        // (e.g. "p_mapping.Turtlebot3_Burger.BaseLink.TBLidar.scan.range_min").
-        // Only the platform name component (first segment after "p_mapping.")
-        // may contain underscores that represent nested struct levels
-        // (e.g. Turtlebot3_Burger -> Turtlebot3.Burger).
-        // Field-level underscores like range_min must be preserved.
         val sensorCopyStatements = new java.util.ArrayList<String>()
-        for (path : allSensorPaths) {
-            val withoutPrefix = path.substring("p_mapping.".length)
-            // Split into segments: first segment is the platform name, rest are struct fields
-            val firstDot = withoutPrefix.indexOf('.')
-            val structPath = if (firstDot > 0) {
-                val platformSegment = withoutPrefix.substring(0, firstDot)
-                val rest = withoutPrefix.substring(firstDot)  // includes leading dot
-                // Only replace underscores in the platform name segment
-                platformSegment.replace("_", ".") + rest
-            } else {
-                // No dots after platform name — just replace underscores in the whole thing
-                withoutPrefix.replace("_", ".")
-            }
+        for (path : sensorPaths) {
+            val structPath = sensorStructPath(path)
             sensorCopyStatements.add(
                 "        p_mapping." + structPath + " =\n" +
                 "            sensor_output." + structPath + ";"
@@ -3231,6 +3255,266 @@ IPlatformMapping* get_platform_mapping() {
 }
         '''
     }
+    /** A sensor output as a struct path: p_mapping.SimpleArm.BaseLink.ObjectBeamSensor.measurement gives SimpleArm.BaseLink.ObjectBeamSensor.measurement. */
+    def String sensorStructPath(String path) {
+        val withoutPrefix = path.substring("p_mapping.".length)
+        // Split into segments: first segment is the platform name, rest are struct fields
+        val firstDot = withoutPrefix.indexOf('.')
+        if (firstDot > 0) {
+            val platformSegment = withoutPrefix.substring(0, firstDot)
+            val rest = withoutPrefix.substring(firstDot)  // includes leading dot
+            // Only replace underscores in the platform name segment
+            return platformSegment.replace("_", ".") + rest
+        }
+        // No dots after platform name — just replace underscores in the whole thing
+        return withoutPrefix.replace("_", ".")
+    }
+
+    /** The mapping header shares the original member paths with the adapter and engine. */
+    def String generatePlatformMappingHeader() {
+        val sensorPaths = this.sensorPaths.map[substring("p_mapping.".length)]
+        val allPaths = new java.util.LinkedHashSet<String>(actuatorPaths.values.map[substring("p_mapping.".length)].toList)
+        allPaths.addAll(sensorPaths)
+        val sb = new StringBuilder()
+        sb.append("#ifndef PLATFORM_MAPPING_H\n")
+        sb.append("#define PLATFORM_MAPPING_H\n")
+        sb.append("\n")
+        sb.append("#ifdef __cplusplus\n")
+        sb.append("extern \"C\" {\n")
+        sb.append("#endif\n")
+        sb.append("\n")
+        sb.append("typedef struct mapping_state_t {\n")
+        sb.append("    const char* operation_name;\n")
+        sb.append("    double k;\n")
+        appendFields(sb, fieldTree(allPaths), "    ")
+        sb.append("} mapping_state_t;\n")
+        sb.append("\n")
+        sb.append("extern mapping_state_t p_mapping;\n")
+        sb.append("\n")
+        sb.append("typedef struct sensor_data_t {\n")
+        appendFields(sb, fieldTree(sensorPaths), "    ")
+        sb.append("    double time;\n")
+        sb.append("} sensor_data_t;\n")
+        sb.append("\n")
+        sb.append("typedef sensor_data_t sensor_outputs_t;\n")
+        sb.append("\n")
+        sb.append("#ifdef __cplusplus\n")
+        sb.append("}\n")
+        sb.append("#endif\n")
+        sb.append("\n")
+        sb.append("#endif // PLATFORM_MAPPING_H\n")
+        return sb.toString
+    }
+
+    /** Arranges dotted paths as nested maps; a field maps to null. */
+    def java.util.Map<String, Object> fieldTree(Iterable<String> paths) {
+        val root = new java.util.LinkedHashMap<String, Object>()
+        for (path : paths) {
+            var java.util.Map<String, Object> node = root
+            val segments = path.split("\\.")
+            for (i : 0 ..< segments.length) {
+                val segment = segments.get(i)
+                if (i == segments.length - 1) {
+                    if (node.get(segment) instanceof java.util.Map) throw new IllegalArgumentException("Conflicting scalar and struct at " + path)
+                    if (!node.containsKey(segment)) {
+                        node.put(segment, null)
+                    }
+                } else {
+                    var child = node.get(segment)
+                    if (child === null && node.containsKey(segment)) throw new IllegalArgumentException("Conflicting scalar and struct at " + path)
+                    if (child === null) {
+                        child = new java.util.LinkedHashMap<String, Object>()
+                        node.put(segment, child)
+                    }
+                    node = child as java.util.Map<String, Object>
+                }
+            }
+        }
+        return root
+    }
+
+    /** Writes the fields of one struct level; a struct that holds only values goes on one line. */
+    def void appendFields(StringBuilder sb, java.util.Map<String, Object> fields, String indent) {
+        for (entry : fields.entrySet) {
+            if (entry.value === null) {
+                sb.append(indent).append("double ").append(entry.key).append(";\n")
+            } else {
+                val children = entry.value as java.util.Map<String, Object>
+                if (children.values.forall[it === null]) {
+                    sb.append(indent).append("struct { ")
+                    for (child : children.keySet) {
+                        sb.append("double ").append(child).append("; ")
+                    }
+                    sb.append("} ").append(entry.key).append(";\n")
+                } else {
+                    sb.append(indent).append("struct {\n")
+                    appendFields(sb, children, indent + "    ")
+                    sb.append(indent).append("} ").append(entry.key).append(";\n")
+                }
+            }
+        }
+    }
+
+    /** The adapter for a generated mapping header: it copies each sensor output of the mapping into p_mapping. */
+    def String generateMappingAdapter() {
+        val sensorPaths = this.sensorPaths.map[substring("p_mapping.".length)]
+        val sb = new StringBuilder()
+        sb.append("#include \"interfaces.hpp\"\n")
+        sb.append("#include \"platform_mapping.h\"  // Has proper extern \"C\" guards internally\n")
+        sb.append("\n")
+        sb.append("extern mapping_state_t w_mapping;\n")
+        sb.append("extern \"C\" mapping_state_t p_mapping;\n")
+        sb.append("\n")
+        sb.append("namespace {\n")
+        sb.append("class PlatformMappingImpl final : public IPlatformMapping {\n")
+        sb.append("public:\n")
+        sb.append("    void initialise() override {\n")
+        sb.append("        // No world snapshot mirroring; mapping is updated from sensors explicitly\n")
+        sb.append("    }\n")
+        sb.append("\n")
+        sb.append("    mapping_state_t& mapping() override {\n")
+        sb.append("        return p_mapping;\n")
+        sb.append("    }\n")
+        sb.append("\n")
+        sb.append("    void updateFromSensors(const sensor_data_t& sensor_output) override {\n")
+        if (sensorPaths.empty) {
+            sb.append("        (void)sensor_output;\n")
+        }
+        for (path : sensorPaths) {
+            sb.append("        p_mapping.").append(path).append(" =\n")
+            sb.append("            sensor_output.").append(path).append(";\n")
+        }
+        sb.append("    }\n")
+        sb.append("};\n")
+        sb.append("\n")
+        sb.append("PlatformMappingImpl platform_mapping_instance;\n")
+        sb.append("} // namespace\n")
+        sb.append("\n")
+        sb.append("IPlatformMapping* get_platform_mapping() {\n")
+        sb.append("    return &platform_mapping_instance;\n")
+        sb.append("}\n")
+        return sb.toString
+    }
+
+    /** An event or operation name as an enumerator: detectObject gives DETECT_OBJECT. */
+    def String toEnumName(String name) {
+        return name.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toUpperCase(Locale.ROOT)
+    }
+
+    private def List<String> enumNames(List<String> names, List<String> reserved, String prefix) {
+        val used = new java.util.HashSet<String>(reserved)
+        return names.map[name |
+            val id = toEnumName(name)
+            if (!used.add(id)) throw new IllegalArgumentException("Duplicate or reserved mapping enumerator " + prefix + id)
+            id
+        ].toList
+    }
+
+    /** The controller interface header: one input type for each input event and one output type for each operation of the mapping. */
+    def String generateDModelInterfaceHeader() {
+        val sb = new StringBuilder()
+        sb.append("#ifndef DMODEL_INTERFACE_H\n")
+        sb.append("#define DMODEL_INTERFACE_H\n")
+        sb.append("\n")
+        sb.append("#include \"dmodel_data.h\"\n")
+        sb.append("\n")
+        sb.append("// ============================================================================\n")
+        sb.append("// D-Model Interface: C ABI for discrete controller communication\n")
+        sb.append("// ============================================================================\n")
+        sb.append("//\n")
+        sb.append("// This header defines the boundary between the continuous physics engine\n")
+        sb.append("// (orchestrator) and the discrete controller (d-model C code).\n")
+        sb.append("//\n")
+        sb.append("// The d-model calls these functions to:\n")
+        sb.append("//   - Read sensor inputs (registerRead)\n")
+        sb.append("//   - Write operation commands (registerWrite)\n")
+        sb.append("//\n")
+        sb.append("// Implementation: dmodel_interface.cpp\n")
+        sb.append("// ============================================================================\n")
+        sb.append("\n")
+        sb.append("\n")
+        if (!recordDeclarations.empty) {
+            sb.append("#include \"platform_mapping.h\"\n\n")
+            recordDeclarations.values.forEach[sb.append(it)]
+            eventReaders.values.forEach[sb.append(it)]
+        }
+        sb.append("// Input event types (engine \u2192 d-model)\n")
+        sb.append("enum {\n")
+        for (event : mappingEvents) {
+            sb.append("    INPUT_").append(event).append(",\n")
+        }
+        sb.append("    INPUT_DONE,\n")
+        sb.append("    INPUT_TERMINATE\n")
+        sb.append("};\n")
+        sb.append("\n")
+        sb.append("// Output operation types (d-model \u2192 engine)\n")
+        sb.append("enum {\n")
+        for (operation : mappingOperations) {
+            sb.append("    OUTPUT_").append(operation).append(",\n")
+        }
+        sb.append("    OUTPUT_DONE\n")
+        sb.append("};\n")
+        sb.append("\n")
+        sb.append("// D-model C ABI functions\n")
+        sb.append("#ifdef __cplusplus\n")
+        sb.append("extern \"C\" {\n")
+        sb.append("#endif\n")
+        sb.append("\n")
+        sb.append("/**\n")
+        sb.append(" * Read sensor input from the engine (non-blocking).\n")
+        sb.append(" * @param type Output parameter for input type (INPUT_*)\n")
+        sb.append(" * @param data Output buffer for event payload (EventData* for scalar, struct* for structured)\n")
+        sb.append(" * @param size Size of the data buffer in bytes\n")
+        sb.append(" * @return true if data was available, false otherwise\n")
+        sb.append(" */\n")
+        sb.append("bool registerRead(int* type, void* data, size_t size);\n")
+        sb.append("\n")
+        sb.append("/**\n")
+        sb.append(" * Signal completion of discrete cycle processing.\n")
+        sb.append(" * @param type The input type that was processed\n")
+        sb.append(" */\n")
+        sb.append("void tock(int type);\n")
+        sb.append("\n")
+        sb.append("/**\n")
+        sb.append(" * Write operation command to the engine.\n")
+        sb.append(" * @param op Pointer to OperationData struct containing operation type, parameter, and time\n")
+        sb.append(" */\n")
+        sb.append("void registerWrite(const OperationData* op);\n")
+        sb.append("\n")
+        sb.append("#ifdef __cplusplus\n")
+        sb.append("}\n")
+        sb.append("#endif\n")
+        sb.append("\n")
+        sb.append("#endif // DMODEL_INTERFACE_H\n")
+        return sb.toString
+    }
+
+    /** The controller interface implementation: it passes each call on to the orchestrator's controller connection. */
+    def String generateDModelInterfaceImpl() {
+        val sb = new StringBuilder()
+        sb.append("#include \"dmodel_data.h\"\n")
+        sb.append("#include \"interfaces.hpp\"\n")
+        sb.append("\n")
+        sb.append("static IDModelIO* active_io = nullptr;\n")
+        sb.append("\n")
+        sb.append("void set_active_dmodel_io(IDModelIO* io) {\n")
+        sb.append("    active_io = io;\n")
+        sb.append("}\n")
+        sb.append("\n")
+        sb.append("extern \"C\" bool registerRead(int* type, void* data, size_t size) {\n")
+        sb.append("    return active_io ? active_io->registerRead(type, data, size) : false;\n")
+        sb.append("}\n")
+        sb.append("\n")
+        sb.append("extern \"C\" void registerWrite(const OperationData* op) {\n")
+        sb.append("    if (active_io) active_io->registerWrite(op);\n")
+        sb.append("}\n")
+        sb.append("\n")
+        sb.append("extern \"C\" void tock(int type) {\n")
+        sb.append("    if (active_io) active_io->tock(type);\n")
+        sb.append("}\n")
+        return sb.toString
+    }
+
     /**
      * Extract the number of degrees of freedom from the solution.
      * Heuristic: look for theta vector dimension in state variables.
