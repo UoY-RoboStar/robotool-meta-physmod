@@ -147,6 +147,12 @@ class SolutionRefGenerator extends AbstractGenerator {
 		}
 	}
 	
+	/** An equation of a solution entry that holds at all times, not only at the start. */
+	static val ALL_TIMES = java.util.regex.Pattern.compile("\\[\\s*t\\s*==\\s*t\\s*\\]")
+	/** The blocks of the merged computation whose entries carry an all-time equation, and the number of blocks. */
+	val startUpBlocks = new ArrayList<Integer>()
+	var int computationBlocks = 0
+
 	// ParseHelper instances for parsing generated text
 	ParseHelper<circus.robocalc.robosim.physmod.slnRef.slnRef.SlnRefs> parseHelper
 	ParseHelper<Solution> parseHelper2
@@ -173,6 +179,9 @@ class SolutionRefGenerator extends AbstractGenerator {
         for (e : resource.allContents.toIterable.filter(SlnRefs)) {
             // Generate the intermediate Solution .sln file
             val solutionText = e.compile()
+            // Kept here because compiling the mapping file afterwards records its own blocks
+            val engineStartUp = new ArrayList<Integer>(startUpBlocks)
+            val engineBlocks = computationBlocks
             // Parse the generated Solution text into a Solution object
             // Reuse the parseHelper2 initialized in constructor to avoid XMI lookup issues
             val solution = parseHelper2.parse(solutionText)
@@ -198,6 +207,8 @@ class SolutionRefGenerator extends AbstractGenerator {
                         } else {
                             multiFileGenerator.sensorPaths = sensorOutputPaths(e)
                         }
+                        // The block numbers hold only while each entry gave exactly one block of the merged computation
+                        if (solution.computation !== null && solution.computation.lines.size == engineBlocks) multiFileGenerator.startUpBlocks = engineStartUp
                         fsa.generateFile("solution.sln", solutionText)
                         multiFileGenerator.doGenerate(solution.eResource, fsa, context)
                     } else {
@@ -411,6 +422,7 @@ class SolutionRefGenerator extends AbstractGenerator {
     var List<String> proceduresTexts = new ArrayList<String>()
     var List<String> functionsTexts = new ArrayList<String>()
     var List<String> computationTexts = new ArrayList<String>()
+    startUpBlocks.clear
     var List<String> proofTexts = new ArrayList<String>()
 
     // Map to store best version of each state variable (name -> VariableLine)
@@ -536,6 +548,8 @@ class SolutionRefGenerator extends AbstractGenerator {
             if (solution.computation !== null) {
                 val compText = serializer.serialize(solution.computation, saveOptions)
                 computationTexts.add(compText)
+                // An entry with an equation that holds at all times is also evaluated at start-up
+                if (slnRef.constraints.exists[ALL_TIMES.matcher(value as String).find]) startUpBlocks.add(computationTexts.size - 1)
             }
 
             // Serialize the proof component (if present).
@@ -631,6 +645,7 @@ class SolutionRefGenerator extends AbstractGenerator {
         finalText.append("    }\n")
     }
 
+    computationBlocks = computationTexts.size
     // Append the computation block as is (since each computation is intended to have its own enclosing braces)
     finalText.append("    computation {\n")
     for (compText : computationTexts) {

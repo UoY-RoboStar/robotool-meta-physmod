@@ -539,20 +539,34 @@ void initGlobals() {
         X_T_2 << 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1;
         X_T_3.resize(6, 6);
         X_T_3 << 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1;
-        ShoulderEncoderAngle = 0.0;
-        BaseLink_ShoulderEncoder_AngleOut = 0.0;
-        ShoulderEncoderVelocity = 0.0;
-        BaseLink_ShoulderEncoder_VelocityOut = 0.0;
-        ElbowEncoderAngle = 0.0;
-        Link1_ElbowEncoder_AngleOut = 0.0;
-        ElbowEncoderVelocity = 0.0;
-        Link1_ElbowEncoder_VelocityOut = 0.0;
+        ShoulderEncoderAngle = theta(1);
+        BaseLink_ShoulderEncoder_AngleOut = ShoulderEncoderAngle;
+        ShoulderEncoderVelocity = d_theta(1);
+        BaseLink_ShoulderEncoder_VelocityOut = ShoulderEncoderVelocity;
+        ElbowEncoderAngle = theta(0);
+        Link1_ElbowEncoder_AngleOut = ElbowEncoderAngle;
+        ElbowEncoderVelocity = d_theta(0);
+        Link1_ElbowEncoder_VelocityOut = ElbowEncoderVelocity;
         B_k = std::vector<typename std::remove_reference<decltype(B_1)>::type>({ B_1, B_2, B_3 });
         T_geom = std::vector<typename std::remove_reference<decltype(T_geom_1)>::type>({ T_geom_1, T_geom_2, T_geom_3 });
         T_offset = std::vector<typename std::remove_reference<decltype(T_offset_1)>::type>({ T_offset_1, T_offset_2, T_offset_3 });
         X_J_k = std::vector<typename std::remove_reference<decltype(X_J_1)>::type>({ X_J_1, X_J_2 });
         X_J = std::vector<typename std::remove_reference<decltype(X_J_1)>::type>({ X_J_1, X_J_2 });
         X_T = std::vector<typename std::remove_reference<decltype(X_T_1)>::type>({ X_T_1, X_T_2, X_T_3 });
+        {
+            X_J_1 << 1, 0, 0, 0, 0, 0, 0, std::cos(theta(0)), -std::sin(theta(0)), 0, 0, 0, 0, std::sin(theta(0)), std::cos(theta(0)), 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, std::cos(theta(0)), -std::sin(theta(0)), 0, 0, 0, 0, std::sin(theta(0)), std::cos(theta(0));
+            X_J_2 << 1, 0, 0, 0, 0, 0, 0, std::cos(theta(1)), -std::sin(theta(1)), 0, 0, 0, 0, std::sin(theta(1)), std::cos(theta(1)), 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, std::cos(theta(1)), -std::sin(theta(1)), 0, 0, 0, 0, std::sin(theta(1)), std::cos(theta(1));
+            X_J[0] = X_J_1;
+            X_J[1] = X_J_2;
+            Eigen::MatrixXd T_XT = Eigen::MatrixXd::Identity(4, 4);
+            Eigen::MatrixXd T_XJ = Eigen::MatrixXd::Identity(4, 4);
+            T_from_X(X_T[1], T_XT);
+            T_from_X(X_J[1], T_XJ);
+            B_k[1] = ((B_k[2] * T_XT) * T_XJ);
+            T_from_X(X_T[0], T_XT);
+            T_from_X(X_J[0], T_XJ);
+            B_k[0] = ((B_k[1] * T_XT) * T_XJ);
+        }
 
     std::cout << "Physics globals initialized" << std::endl;
     visualization_enabled = true;

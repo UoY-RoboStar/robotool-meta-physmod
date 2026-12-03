@@ -41,6 +41,8 @@ class MultiFileCppGenerator extends SolutionToCppGenerator {
 
     private Map<String, String> actuatorPaths = emptyMap
     private List<String> sensorPaths = emptyList
+    /** The computation blocks that are also run once at start-up. */
+    private List<Integer> startUpBlocks = emptyList
 
     private List<String> mappingEvents = emptyList
     private List<String> mappingOperations = emptyList
@@ -90,6 +92,10 @@ class MultiFileCppGenerator extends SolutionToCppGenerator {
 
     def void setSensorPaths(List<String> paths) {
         sensorPaths = paths
+    }
+
+    def void setStartUpBlocks(List<Integer> blocks) {
+        startUpBlocks = new java.util.ArrayList<Integer>(blocks)
     }
 
     def void setMapping(Map<String, String> actuators, List<String> sensors, List<String> events, List<String> operations) {
@@ -664,6 +670,9 @@ class MultiFileCppGenerator extends SolutionToCppGenerator {
 
         void initGlobals() {
             «generateInitialization(solution)»
+            «IF !startUpBlocks.empty»
+            «generateStartUp(solution)»
+            «ENDIF»
             «IF hasClosedChainDiag»
             initClosedChainDiagnostics();
             «ENDIF»
@@ -1361,12 +1370,33 @@ class MultiFileCppGenerator extends SolutionToCppGenerator {
     /**
      * Generate computation block from Solution DSL
      */
-    def String generateComputation(Solution solution) {
-        val computation = solution.computation
-        if (computation === null || computation.lines === null) return ""
+    /** The computation blocks whose equations hold at all times, run once after the start values are set. */
+    def String generateStartUp(Solution solution) {
+        val lines = solution.computation?.lines
+        if (lines === null || startUpBlocks.empty) return ""
+        val flatToStruct = mappingStructPaths(solution)
+        val sb = new StringBuilder("// Equations that hold at all times are evaluated at the start state\n")
+        for (block : startUpBlocks.filter[it < lines.size]) {
+            sb.append(computationStatement(lines.get(block), flatToStruct)).append("\n")
+        }
+        return sb.toString
+    }
 
-        val sb = new StringBuilder()
-        
+    /** One statement of the computation as C++, with the platform mapping's flat names replaced by their struct paths. */
+    def private String computationStatement(circus.robocalc.robosim.physmod.slnDF.slnDF.Statement stmt, java.util.Map<String, String> flatToStruct) {
+        // For variables that don't exist in the struct (like WristJoint), the reference becomes 0.0
+        val matcher = java.util.regex.Pattern.compile("\\bp_mapping_[A-Za-z0-9_]+\\b").matcher(generateCppStatement(stmt))
+        val replaced = new StringBuffer()
+        while (matcher.find) {
+            val path = flatToStruct.get(matcher.group)
+            matcher.appendReplacement(replaced, java.util.regex.Matcher.quoteReplacement(path ?: "0.0"))
+        }
+        matcher.appendTail(replaced)
+        return replaced.toString
+    }
+
+    /** Struct paths of the platform mapping variables that the solution keeps under flat names. */
+    def private java.util.Map<String, String> mappingStructPaths(Solution solution) {
         // In FULL_SIMULATION modes, replace p_mapping_* variable references with struct accesses
         // This handles PlatformMapping constraints that have been flattened to p_mapping_* state variables
         // Build map from flat variable names to struct paths for replacement
@@ -1388,22 +1418,18 @@ class MultiFileCppGenerator extends SolutionToCppGenerator {
                 }
             }
         }
-        
+        return flatToStruct
+    }
+
+    def String generateComputation(Solution solution) {
+        val computation = solution.computation
+        if (computation === null || computation.lines === null) return ""
+
+        val sb = new StringBuilder()
+        val flatToStruct = mappingStructPaths(solution)
+
         for (stmt : computation.lines) {
-            var stmtText = generateCppStatement(stmt)
-            
-            // In FULL_SIMULATION modes, replace references to p_mapping_* variables with struct accesses
-            // For variables that don't exist in the struct (like WristJoint), we need to handle them specially
-            // Check if this statement assigns from a p_mapping_* variable
-            val matcher = java.util.regex.Pattern.compile("\\bp_mapping_[A-Za-z0-9_]+\\b").matcher(stmtText)
-            val replaced = new StringBuffer()
-            while (matcher.find) {
-                val path = flatToStruct.get(matcher.group)
-                matcher.appendReplacement(replaced, java.util.regex.Matcher.quoteReplacement(path ?: "0.0"))
-            }
-            matcher.appendTail(replaced)
-            stmtText = replaced.toString
-            sb.append("    ").append(stmtText).append("\n")
+            sb.append("    ").append(computationStatement(stmt, flatToStruct)).append("\n")
         }
         
         // Update time after computation (matches manual implementation pattern)
