@@ -1,4 +1,4 @@
-// The generated module's channels and record type are private to this translation unit.
+// The generated module's channels are private to this translation unit.
 #include "AcrobotSwingUpLQRModule_generated.c"
 
 int check_controller_event(void) {

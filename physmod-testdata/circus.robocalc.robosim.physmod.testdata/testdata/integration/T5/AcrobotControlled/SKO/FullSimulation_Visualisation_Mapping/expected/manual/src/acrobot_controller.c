@@ -21,6 +21,7 @@
 #include <time.h>
 #include "platform_mapping.h"
 #include "dmodel_interface.h"
+#include "SimAcrobot_SwingUpLQR_PI.h"
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -114,7 +115,7 @@ int acrobot_main(int argc, char* argv[]) {
 
     for (;;) {
         int input_type;
-        AcrobotSensorState sensors;
+        struct AcrobotSensorState sensors;
         if (!registerRead(&input_type, &sensors, sizeof(sensors))) {
             break;
         }

@@ -4,6 +4,10 @@
 #include <pthread.h>
 #include <cstdlib>
 
+extern "C" {
+#include "SimAcrobot_SwingUpLQR_PI.h"
+}
+
 extern "C" int check_controller_event();
 
 class SensorCycle final : public IDModelIO {
@@ -13,7 +17,7 @@ public:
         if (reads++ != 0) pthread_exit(nullptr);  // End this one-event probe after the channel handoff.
         if (size != sizeof(AcrobotSensorState)) std::abort();
         *type = INPUT_SENSOR_UPDATE;
-        *static_cast<AcrobotSensorState*>(data) = read_sensorUpdate(&p_mapping);
+        *static_cast<AcrobotSensorState*>(data) = read_sensorUpdate<AcrobotSensorState>(&p_mapping);
         return true;
     }
     void registerWrite(const OperationData*) override {}
@@ -38,9 +42,9 @@ int main() {
     sensor_data_t measured{};
     worldMapping->computeSensorReadings(world->state(), state, measured);
     mapping->updateFromSensors(measured);
-    const auto event = read_sensorUpdate(&p_mapping);
-    if (event.shoulderAngle != state.theta(1) || event.shoulderVelocity != state.d_theta(1) ||
-        event.elbowAngle != state.theta(0) || event.elbowVelocity != state.d_theta(0)) {
+    const auto event = read_sensorUpdate<AcrobotSensorState>(&p_mapping);
+    if (event.shoulderAngle != static_cast<float>(state.theta(1)) || event.shoulderVelocity != static_cast<float>(state.d_theta(1)) ||
+        event.elbowAngle != static_cast<float>(state.theta(0)) || event.elbowVelocity != static_cast<float>(state.d_theta(0))) {
         return 1;
     }
 

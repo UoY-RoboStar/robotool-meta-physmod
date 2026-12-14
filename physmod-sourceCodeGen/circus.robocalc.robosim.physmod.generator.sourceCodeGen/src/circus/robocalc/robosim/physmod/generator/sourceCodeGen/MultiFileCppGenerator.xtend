@@ -47,46 +47,31 @@ class MultiFileCppGenerator extends SolutionToCppGenerator {
     private List<String> mappingEvents = emptyList
     private List<String> mappingOperations = emptyList
 
-    private val recordDeclarations = new LinkedHashMap<String, String>()
     private val eventReaders = new LinkedHashMap<String, String>()
 
     def void addEventPayload(SlnRef ref, String parameter) {
         val event = ref.expression.name
-        val type = ref.expression.type
         val prefix = parameter + "."
         val bindings = Mapping.SensorOutputMapping.sensorBindings(ref)
-        if (!Mapping.SensorOutputMapping.hasRecordPayload(ref)) {
-            if (bindings.exists[value.replaceAll("\\s+", "").startsWith(prefix)])
-                throw new IllegalArgumentException("Regenerate mapping.slnRef with the record type for " + event)
-            return
-        }
         val sources = new LinkedHashMap<String, String>()
         for (binding : bindings) {
             val target = binding.value.replaceAll("\\s+", "")
-            if (!target.startsWith(prefix) || sources.putIfAbsent(target.substring(prefix.length), binding.key) !== null)
-                throw new IllegalArgumentException("Invalid or duplicate field binding for " + event + ": " + binding.value)
-        }
-        val fields = ref.inputs.map[value].toList
-        if (fields.empty || sources.size != fields.size || !sources.keySet.containsAll(fields.map[name].toList) ||
-            fields.map[name].toSet.size != fields.size)
-            throw new IllegalArgumentException("Field bindings for " + event + " must cover every field of " + type + " exactly once")
-        val declaration = new StringBuilder("typedef struct {\n")
-        val reader = new StringBuilder("static inline " + type + " read_" + event + "(const mapping_state_t* mapping) {\n    " + type + " value;\n")
-        for (field : fields) {
-            val cType = switch field.type {
-                case "real": "double"
-                case "boolean", case "bool": "bool"
-                case "int": "int"
-                default: throw new IllegalArgumentException("Unsupported payload type " + type + "." + field.name + ": " + field.type)
+            if (target.startsWith(prefix)) {
+                val field = target.substring(prefix.length)
+                if (!field.matches("[a-zA-Z_][a-zA-Z_0-9]*") || sources.putIfAbsent(field, binding.key) !== null)
+                    throw new IllegalArgumentException("Invalid or duplicate field binding for " + event + ": " + target)
             }
-            declaration.append("    ").append(cType).append(" ").append(field.name).append(";\n")
-            reader.append("    value.").append(field.name).append(" = mapping->")
-                .append(sources.get(field.name).substring("p_mapping.".length)).append(";\n")
         }
-        declaration.append("} ").append(type).append(";\n\n")
-        val previous = recordDeclarations.putIfAbsent(type, declaration.toString)
-        if (previous !== null && previous != declaration.toString)
-            throw new IllegalArgumentException("Conflicting payload definitions for " + type)
+        if (sources.empty) return;
+        if (sources.size != bindings.size)
+            throw new IllegalArgumentException("Mixed scalar and field bindings for " + event)
+
+        val reader = new StringBuilder("template<class Payload>\n")
+        reader.append("static inline Payload read_").append(event).append("(const mapping_state_t* mapping) {\n    Payload value{};\n")
+        for (field : sources.entrySet) {
+            reader.append("    value.").append(field.key).append(" = mapping->")
+                .append(field.value.substring("p_mapping.".length)).append(";\n")
+        }
         eventReaders.put(event, reader.append("    return value;\n}\n\n").toString)
     }
 
@@ -99,7 +84,6 @@ class MultiFileCppGenerator extends SolutionToCppGenerator {
     }
 
     def void setMapping(Map<String, String> actuators, List<String> sensors, List<String> events, List<String> operations) {
-        recordDeclarations.clear
         eventReaders.clear
         actuatorPaths = actuators
         sensorPaths = sensors
@@ -318,19 +302,6 @@ class MultiFileCppGenerator extends SolutionToCppGenerator {
         return false
     }
 
-    private def boolean hasStateVariable(Solution solution, String name) {
-        if (solution?.state?.variables === null) {
-            return false
-        }
-        return solution.state.variables.exists[v | v.variable?.name == name]
-    }
-
-    private def boolean hasClosedChainDiagnostics(Solution solution) {
-        return hasStateVariable(solution, "g_pos") &&
-               hasStateVariable(solution, "G_c") &&
-               hasStateVariable(solution, "theta")
-    }
-
     /**
      * Determine if visualization should be enabled
      *
@@ -478,7 +449,6 @@ class MultiFileCppGenerator extends SolutionToCppGenerator {
     def String generatePlatformEngine(Solution solution, GenerationMode mode) {
         val platformName = extractPlatformName(solution)
         val isHeadless = !isVisualisationEnabled(solution)
-        val hasClosedChainDiag = hasClosedChainDiagnostics(solution)
         val trajectoryLoggingEnabled = isTrajectoryLoggingEnabled(solution)
 
         '''
@@ -498,8 +468,6 @@ class MultiFileCppGenerator extends SolutionToCppGenerator {
         #include <cmath>
         #include <fstream>
         #include <iomanip>
-        #include <cstring>
-        #include <cstdlib>
         #include "«platformName»_state.hpp"
 
         «IF mode == GenerationMode.STANDALONE»
@@ -593,10 +561,6 @@ class MultiFileCppGenerator extends SolutionToCppGenerator {
         extern const double HIGH_FREQ_LOG_PERIOD;
         extern std::ofstream velocity_log_file;
         extern bool velocity_logging_enabled;
-        «IF hasClosedChainDiag»
-        static bool closed_chain_diag_enabled = false;
-        static bool closed_chain_diag_ran = false;
-        «ENDIF»
 
         «IF mode == GenerationMode.STANDALONE»
         // STANDALONE MODE: No mapping globals needed
@@ -636,10 +600,6 @@ class MultiFileCppGenerator extends SolutionToCppGenerator {
         // FUNCTION FORWARD DECLARATIONS
         // ═══════════════════════════════════════════════════════════════════════════
         «generateFunctionForwardDeclarations(solution)»
-        «IF hasClosedChainDiag»
-        void initClosedChainDiagnostics();
-        void runClosedChainDiagnostics();
-        «ENDIF»
         «IF !isHeadless»
         void initVisualization();
         void updateRobotVisualization();
@@ -672,9 +632,6 @@ class MultiFileCppGenerator extends SolutionToCppGenerator {
             «generateInitialization(solution)»
             «IF !startUpBlocks.empty»
             «generateStartUp(solution)»
-            «ENDIF»
-            «IF hasClosedChainDiag»
-            initClosedChainDiagnostics();
             «ENDIF»
 
             std::cout << "Physics globals initialized" << std::endl;
@@ -716,166 +673,6 @@ class MultiFileCppGenerator extends SolutionToCppGenerator {
         }
 
         #pragma endregion computation
-
-        «IF hasClosedChainDiag»
-        // ═══════════════════════════════════════════════════════════════════════════
-        // CLOSED-CHAIN DIAGNOSTICS
-        // ═══════════════════════════════════════════════════════════════════════════
-        #pragma region diagnostics
-
-        void initClosedChainDiagnostics() {
-            const char* env = std::getenv("PHYSICS_CLOSED_CHAIN_DIAGNOSTICS");
-            closed_chain_diag_enabled = (env != nullptr && std::strcmp(env, "1") == 0);
-        }
-
-        void runClosedChainDiagnostics() {
-            if (!closed_chain_diag_enabled || closed_chain_diag_ran) {
-                return;
-            }
-            closed_chain_diag_ran = true;
-
-            const double eps = 1e-6;
-            const auto state_backup = state;
-            const double dt_backup = dt;
-            const double t_backup = t;
-            «IF !isHeadless»
-            const bool viz_backup = visualization_enabled;
-            visualization_enabled = false;
-            «ENDIF»
-            dt = 0.0;
-
-            // First pass: compute g_pos at initial theta and apply projection
-            physics_update();
-            const Eigen::VectorXd g_pre = g_pos;
-            const auto projected_state = state;
-
-            // Second pass: recompute g_pos for projected theta
-            state = projected_state;
-            dt = 0.0;
-            physics_update();
-            const Eigen::VectorXd g_post = g_pos;
-
-            if (G_c.rows() % 6 != 0) {
-                std::cout << "[Diagnostics] Skipping G_pos extraction: G_c rows not divisible by 6 (rows="
-                          << G_c.rows() << ")" << std::endl;
-                state = state_backup;
-                dt = dt_backup;
-                t = t_backup;
-                «IF !isHeadless»
-                visualization_enabled = viz_backup;
-                «ENDIF»
-                return;
-            }
-
-            const int n_loop = static_cast<int>(G_c.rows() / 6);
-            const int pos_dim = 3 * n_loop;
-            Eigen::MatrixXd G_pos = Eigen::MatrixXd::Zero(pos_dim, G_c.cols());
-            for (int loop = 0; loop < n_loop; ++loop) {
-                for (int row = 0; row < 3; ++row) {
-                    for (int col = 0; col < G_c.cols(); ++col) {
-                        G_pos((3 * loop + row), col) = G_c((6 * loop + 3 + row), col);
-                    }
-                }
-            }
-
-            if (g_post.size() == pos_dim) {
-                const double g_pre_norm = g_pre.norm();
-                const double g_pre_max = g_pre.cwiseAbs().maxCoeff();
-                const double g_post_norm = g_post.norm();
-                const double g_post_max = g_post.cwiseAbs().maxCoeff();
-                std::cout << "[Diagnostics] g_pos pre-projection: norm=" << g_pre_norm
-                          << ", max_abs=" << g_pre_max << std::endl;
-                std::cout << "[Diagnostics] g_pos post-projection: norm=" << g_post_norm
-                          << ", max_abs=" << g_post_max << std::endl;
-            } else {
-                std::cout << "[Diagnostics] g_pos size mismatch: expected " << pos_dim
-                          << ", got " << g_post.size() << std::endl;
-            }
-
-            const char* dump_env = std::getenv("PHYSICS_CLOSED_CHAIN_DIAGNOSTICS_DUMP");
-            const bool dump_enabled = (dump_env != nullptr && std::strcmp(dump_env, "1") == 0);
-            if (dump_enabled) {
-                auto dump_vec = [](const Eigen::VectorXd& v, const char* name) {
-                    std::cout << "[Diagnostics] " << name << " (" << v.size() << "):";
-                    for (int i = 0; i < v.size(); ++i) {
-                        std::cout << (i == 0 ? " " : ", ") << v(i);
-                    }
-                    std::cout << std::endl;
-                };
-                auto dump_mat = [](const Eigen::MatrixXd& m, const char* name, int max_rows, int max_cols) {
-                    const int rows = (m.rows() < max_rows) ? m.rows() : max_rows;
-                    const int cols = (m.cols() < max_cols) ? m.cols() : max_cols;
-                    std::cout << "[Diagnostics] " << name << " (" << m.rows() << "x" << m.cols() << "):" << std::endl;
-                    for (int r = 0; r < rows; ++r) {
-                        std::cout << "  ";
-                        for (int c = 0; c < cols; ++c) {
-                            std::cout << m(r, c);
-                            if (c + 1 < cols) std::cout << ", ";
-                        }
-                        if (cols < m.cols()) std::cout << ", ...";
-                        std::cout << std::endl;
-                    }
-                    if (rows < m.rows()) {
-                        std::cout << "  ..." << std::endl;
-                    }
-                };
-                dump_vec(g_pre, "g_pos_pre");
-                dump_vec(g_post, "g_pos_post");
-                dump_mat(G_c, "G_c", 12, 12);
-                dump_mat(G_pos, "G_pos", 12, 12);
-            }
-
-            // Numeric Jacobian check around projected theta
-            const auto base_state = state;
-            Eigen::MatrixXd J_num = Eigen::MatrixXd::Zero(pos_dim, theta.size());
-            for (int i = 0; i < theta.size(); ++i) {
-                state = base_state;
-                dt = 0.0;
-                «IF !isHeadless»
-                visualization_enabled = false;
-                «ENDIF»
-                theta(i) += eps;
-                physics_update();
-                const Eigen::VectorXd g_plus = g_pos;
-
-                state = base_state;
-                dt = 0.0;
-                «IF !isHeadless»
-                visualization_enabled = false;
-                «ENDIF»
-                theta(i) -= eps;
-                physics_update();
-                const Eigen::VectorXd g_minus = g_pos;
-
-                if (g_plus.size() == pos_dim && g_minus.size() == pos_dim) {
-                    J_num.col(i) = (g_plus - g_minus) / (2.0 * eps);
-                }
-            }
-
-            if (J_num.rows() == G_pos.rows() && J_num.cols() == G_pos.cols()) {
-                const Eigen::MatrixXd diff = J_num - G_pos;
-                const double max_abs = diff.cwiseAbs().maxCoeff();
-                const double rmse = std::sqrt(diff.array().square().sum() /
-                                              static_cast<double>(diff.rows() * diff.cols()));
-                std::cout << "[Diagnostics] G_pos vs finite-diff: rmse=" << rmse
-                          << ", max_abs=" << max_abs << std::endl;
-            } else {
-                std::cout << "[Diagnostics] Jacobian size mismatch: G_pos="
-                          << G_pos.rows() << "x" << G_pos.cols()
-                          << ", J_num=" << J_num.rows() << "x" << J_num.cols()
-                          << std::endl;
-            }
-
-            state = state_backup;
-            dt = dt_backup;
-            t = t_backup;
-            «IF !isHeadless»
-            visualization_enabled = viz_backup;
-            «ENDIF»
-        }
-
-        #pragma endregion diagnostics
-        «ENDIF»
 
         «IF !isHeadless»
         // ═══════════════════════════════════════════════════════════════════════════
@@ -1046,9 +843,6 @@ class MultiFileCppGenerator extends SolutionToCppGenerator {
             }
 
             void «platformName»_step(void) {
-                «IF hasClosedChainDiag»
-                runClosedChainDiagnostics();
-                «ENDIF»
                 physics_update();
             }
 
@@ -1085,9 +879,6 @@ class MultiFileCppGenerator extends SolutionToCppGenerator {
             }
 
             void update() override {
-                «IF hasClosedChainDiag»
-                runClosedChainDiagnostics();
-                «ENDIF»
                 physics_update();
                 platform_entity.advanceTime(dt);
             }
@@ -3459,10 +3250,11 @@ IPlatformMapping* get_platform_mapping() {
         sb.append("// ============================================================================\n")
         sb.append("\n")
         sb.append("\n")
-        if (!recordDeclarations.empty) {
+        if (!eventReaders.empty) {
             sb.append("#include \"platform_mapping.h\"\n\n")
-            recordDeclarations.values.forEach[sb.append(it)]
+            sb.append("#ifdef __cplusplus\n")
             eventReaders.values.forEach[sb.append(it)]
+            sb.append("#endif\n\n")
         }
         sb.append("// Input event types (engine \u2192 d-model)\n")
         sb.append("enum {\n")

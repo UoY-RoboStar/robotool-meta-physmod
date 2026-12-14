@@ -70,6 +70,7 @@ public class TestAcrobotControlled_T5FullSimulation_Visualisation_Mapping {
     );
 
     private static final List<String> MANUAL_ONLY_FILES = List.of(
+        "SimAcrobot_SwingUpLQR_PI.h",
         "acrobot_controller.c",
         "AcrobotSwingUpLQRModule_generated.c",
         "PickPlace.c",
@@ -132,7 +133,7 @@ public class TestAcrobotControlled_T5FullSimulation_Visualisation_Mapping {
 
         // Verify this is the mapping variant - should contain PlatformMapping references
         assertTrue(
-            slnRefText.contains("PlatformMapping") || slnRefText.contains("SKO::PlatformMapping"),
+            slnRefText.contains("PlatformMapping"),
             "Mapping variant slnRef should contain PlatformMapping method references");
 
         String oldMode = System.getProperty("physmod.generation.mode");

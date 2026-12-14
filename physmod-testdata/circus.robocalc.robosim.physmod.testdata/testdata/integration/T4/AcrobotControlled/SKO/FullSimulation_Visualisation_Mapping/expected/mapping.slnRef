@@ -14,13 +14,9 @@ constraint " (u(0)) [ t == t] ==p_mapping.AcrobotControlled.Link1.ElbowJoint.Elb
 }
 
 SolutionRef {
-	expression Local { name sensorUpdate type "AcrobotSensorState" }
+	expression Local { name sensorUpdate type "real" }
 	method SensorOutputMapping
 	order 2
-input Local { name shoulderAngle type "real" }
-input Local { name shoulderVelocity type "real" }
-input Local { name elbowAngle type "real" }
-input Local { name elbowVelocity type "real" }
 constraint " (p_mapping.AcrobotControlled.BaseLink.ShoulderEncoder.AngleOut) [ t == t] ==su.shoulderAngle"
 constraint " (p_mapping.AcrobotControlled.BaseLink.ShoulderEncoder.VelocityOut) [ t == t] ==su.shoulderVelocity"
 constraint " (p_mapping.AcrobotControlled.Link1.ElbowEncoder.AngleOut) [ t == t] ==su.elbowAngle"

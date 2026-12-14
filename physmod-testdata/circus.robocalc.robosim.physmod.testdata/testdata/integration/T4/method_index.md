@@ -30,8 +30,8 @@ Each method listed here maps to the data directory it uses. Data directories con
 | [MappingPMIntegrationTest] | testAddMappingPMSolutions_AcrobotControlled | [AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/](AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/) |
 | [MappingPMIntegrationTest] | testMappingPMOperation_ApplyTorque | [AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/](AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/) |
 | [MappingPMIntegrationTest] | testMappingPMInputEvent_sensorUpdate | [AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/](AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/) |
-| [MappingGeneratorTest] | testLoadAcrobotMappingPm | [Examples/RobotExamples/Acrobot_SKO_controlled/](../../../../../Examples/RobotExamples/Acrobot_SKO_controlled/) |
-| [MappingGeneratorTest] | testGenerateMappingSlnRef | [Examples/RobotExamples/Acrobot_SKO_controlled/](../../../../../Examples/RobotExamples/Acrobot_SKO_controlled/) |
+| [MappingGeneratorTest] | testLoadAcrobotMappingPm | [AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/](AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/) |
+| [MappingGeneratorTest] | testGenerateMappingSlnRef | [AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/](AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/) |
 | [MappingGeneratorTest] | testGenerateSimpleArmMappingSlnRef | [SimpleArm/Mapping/](SimpleArm/Mapping/) |
 | [MappingGeneratorTest] | testGenerateSimpleArmMappingSlnRefFromMappingAlone | [SimpleArm/Mapping/](SimpleArm/Mapping/) |
 | [MappingGeneratorTest] | testPredicateThatCannotBeTranslatedIsReported | [SimpleArm/Mapping/](SimpleArm/Mapping/) |

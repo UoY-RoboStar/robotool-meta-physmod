@@ -2794,18 +2794,12 @@ void *control(void *arg) {
 			while (!inputdone) {
 				// MANUAL: replace stdin polling with registerRead-based events
 				int input_type;
-				AcrobotSensorState sensors;
+				struct AcrobotSensorState sensors;
 				if (!registerRead(&input_type, &sensors, sizeof(sensors))) {
 					input_type = INPUT_TERMINATE;
 				}
 				if (input_type == INPUT_SENSOR_UPDATE) {
-					struct AcrobotSensorState _value_ = {
-						.shoulderAngle = sensors.shoulderAngle,
-						.shoulderVelocity = sensors.shoulderVelocity,
-						.elbowAngle = sensors.elbowAngle,
-						.elbowVelocity = sensors.elbowVelocity
-					};
-					send_M_AcrobotSwingUpLQRModule_input_Enum_Channel(start_AcrobotSwingUpLQRModule, create_M_AcrobotSwingUpLQRModule_input_sensorUpdate(_value_));
+					send_M_AcrobotSwingUpLQRModule_input_Enum_Channel(start_AcrobotSwingUpLQRModule, create_M_AcrobotSwingUpLQRModule_input_sensorUpdate(sensors));
 				} else if (input_type == INPUT_DONE) {
 					send_M_AcrobotSwingUpLQRModule_input_Enum_Channel(start_AcrobotSwingUpLQRModule, create_M_AcrobotSwingUpLQRModule_input__done_());
 					inputdone = true;

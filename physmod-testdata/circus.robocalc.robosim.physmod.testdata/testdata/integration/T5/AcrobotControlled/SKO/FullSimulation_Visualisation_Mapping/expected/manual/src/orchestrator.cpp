@@ -47,6 +47,10 @@
 #include "world_mapping.h"
 #include "utils.h"
 
+extern "C" {
+#include "SimAcrobot_SwingUpLQR_PI.h"
+}
+
 // Generated RoboSim controller
 extern "C" int acrobot_generated_main(int argc, char* argv[]);
 // Manual implementation (for comparison)
@@ -166,7 +170,7 @@ static void dmodel_publish_input_message(bool final_cycle = false) {
     }
     
     // Read sensor values from p_mapping into combined struct (robot sensors only)
-    inputRegister.sensors = read_sensorUpdate(&p_mapping);
+    inputRegister.sensors = read_sensorUpdate<AcrobotSensorState>(&p_mapping);
     
     // Mark combined sensor event as pending
     inputRegister.sensorPending = true;

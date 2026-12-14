@@ -182,8 +182,8 @@ public class TestSKO_T5Latex {
     private void verifyLatexStructure(String latexContent) {
         // Document class and packages
         assertTrue(latexContent.contains("\\documentclass"), "Missing \\documentclass");
-        assertTrue(latexContent.contains("amsmath") || latexContent.contains("\\usepackage{amsmath"), "Missing amsmath package");
-        assertTrue(latexContent.contains("amssymb") || latexContent.contains("\\usepackage{amssymb"), "Missing amssymb package");
+        assertTrue(latexContent.contains("amsmath"), "Missing amsmath package");
+        assertTrue(latexContent.contains("amssymb"), "Missing amssymb package");
         assertTrue(latexContent.contains("\\begin{document}"), "Missing \\begin{document}");
         assertTrue(latexContent.contains("\\end{document}"), "Missing \\end{document}");
         
@@ -191,14 +191,11 @@ public class TestSKO_T5Latex {
         boolean isFlatMode = latexContent.contains("\\begin{lstlisting");
         if (isFlatMode) {
             // Flat mode: should have lstlisting, no sections
-            assertTrue(latexContent.contains("\\begin{lstlisting"), "Missing lstlisting in flat mode");
             assertTrue(latexContent.contains("\\end{lstlisting"), "Missing end lstlisting in flat mode");
             assertTrue(latexContent.contains("mathescape"), "Missing mathescape in lstlisting");
-            assertTrue(latexContent.contains("listings") || latexContent.contains("\\usepackage{listings"), "Missing listings package in flat mode");
+            assertTrue(latexContent.contains("listings"), "Missing listings package in flat mode");
             assertFalse(latexContent.contains("\\section{"), "Flat mode should not have sections");
             assertFalse(latexContent.contains("\\subsection{"), "Flat mode should not have subsections");
-            // Should start with "Solution" text
-            assertTrue(latexContent.contains("Solution"), "Flat mode should contain 'Solution' keyword");
         } else {
             // Structured mode: should have sections
             assertTrue(latexContent.contains("\\title{"), "Missing title");
@@ -238,12 +235,11 @@ public class TestSKO_T5Latex {
      * Verify LaTeX contains expected SKO-specific content.
      */
     private void verifyLatexContent(String latexContent) {
-        // Check for SKO variables in LaTeX notation (should be in math mode: $...$)
-        assertTrue(latexContent.contains("$\\theta$") || latexContent.contains("theta"),
+        assertTrue(latexContent.contains("theta"),
                    "Missing theta variable in SKO notation");
         
         // Check for SKO constructs
-        assertTrue(latexContent.contains("$\\Phi$") || latexContent.contains("phi") || latexContent.contains("Phi"),
+        assertTrue(latexContent.contains("phi") || latexContent.contains("Phi"),
                    "Missing phi/Phi variable");
         
         // For flat mode, should have Solution text structure
@@ -251,7 +247,7 @@ public class TestSKO_T5Latex {
         if (isFlatMode) {
             // Flat mode should have the .sln structure
             assertTrue(latexContent.contains("Solution"), "Flat mode should contain 'Solution' keyword");
-            assertTrue(latexContent.contains("state") || latexContent.contains("state"),
+            assertTrue(latexContent.contains("state"),
                        "Flat mode should contain state section");
         } else {
             // Structured mode checks

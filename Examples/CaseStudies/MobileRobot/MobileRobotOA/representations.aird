@@ -3,7 +3,7 @@
   <viewpoint:DAnalysis uid="_ir49cPnNEe-Yfbcsez1szg" selectedViews="_qX-fYPnNEe-Yfbcsez1szg _qb-OkPnNEe-Yfbcsez1szg" version="14.5.1.202106111100">
     <semanticResources>ObstacleAvoidance_OneStateMachine.rst</semanticResources>
     <semanticResources>platform:/plugin/circus.robocalc.robochart.textual/lib/robochart/core.rct</semanticResources>
-    <semanticResources>OA_mapping.pm</semanticResources>
+    <semanticResources>mapping.pm</semanticResources>
     <semanticResources>platform:/plugin/circus.robocalc.robosim.textual/lib/robosim/score.rst</semanticResources>
     <semanticResources>platform:/plugin/circus.robocalc.robochart.textual/lib/robochart/sequence_toolkit.rct</semanticResources>
     <semanticResources>platform:/plugin/circus.robocalc.robochart.textual/lib/robochart/relation_toolkit.rct</semanticResources>
@@ -41,7 +41,7 @@
       </ownedRepresentationDescriptors>
       <ownedRepresentationDescriptors xmi:type="viewpoint:DRepresentationDescriptor" uid="_5GaHsOZnEfC3J5mhJ-sKFA" name="OAMapping" repPath="#_5GYSgOZnEfC3J5mhJ-sKFA" changeId="8d7dc2cf-dc60-4ea3-8396-91257eaa0cca">
         <description xmi:type="description_1:DiagramDescription" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']"/>
-        <target xmi:type="physmod:PMPackage" href="OA_mapping.pm#/"/>
+        <target xmi:type="physmod:PMPackage" href="mapping.pm#/"/>
       </ownedRepresentationDescriptors>
     </ownedViews>
   </viewpoint:DAnalysis>
@@ -4381,46 +4381,46 @@
       <data xmi:type="diagram:ComputedStyleDescriptionRegistry" uid="_5JuhceZnEfC3J5mhJ-sKFA"/>
     </ownedAnnotationEntries>
     <ownedDiagramElements xmi:type="diagram:DNodeContainer" uid="_5GiDgOZnEfC3J5mhJ-sKFA" name="Platform Mapping" outgoingEdges="_5JtTUOZnEfC3J5mhJ-sKFA _5Jt6ZOZnEfC3J5mhJ-sKFA" childrenPresentation="VerticalStack">
-      <target xmi:type="physmod:PlatformMapping" href="OA_mapping.pm#//@mappings.0"/>
-      <semanticElements xmi:type="physmod:PlatformMapping" href="OA_mapping.pm#//@mappings.0"/>
+      <target xmi:type="physmod:PlatformMapping" href="mapping.pm#//@mappings.0"/>
+      <semanticElements xmi:type="physmod:PlatformMapping" href="mapping.pm#//@mappings.0"/>
       <ownedStyle xmi:type="diagram:FlatContainerStyle" uid="_5GiqkOZnEfC3J5mhJ-sKFA" showIcon="false" borderSize="1" borderSizeComputationExpression="1">
         <description xmi:type="style:FlatContainerStyleDescription" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PlatformMapping']/@style"/>
       </ownedStyle>
       <actualMapping xmi:type="description_1:ContainerMapping" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PlatformMapping']"/>
       <ownedDiagramElements xmi:type="diagram:DNodeContainer" uid="_5GzwUOZnEfC3J5mhJ-sKFA">
-        <target xmi:type="physmod:PlatformMapping" href="OA_mapping.pm#//@mappings.0"/>
-        <semanticElements xmi:type="physmod:PlatformMapping" href="OA_mapping.pm#//@mappings.0"/>
+        <target xmi:type="physmod:PlatformMapping" href="mapping.pm#//@mappings.0"/>
+        <semanticElements xmi:type="physmod:PlatformMapping" href="mapping.pm#//@mappings.0"/>
         <graphicalFilters xmi:type="diagram:HideLabelFilter" uid="_5G528OZnEfC3J5mhJ-sKFA"/>
         <ownedStyle xmi:type="diagram:FlatContainerStyle" uid="_5G5P4OZnEfC3J5mhJ-sKFA" showIcon="false" borderSize="1" borderSizeComputationExpression="1" hideLabelByDefault="true">
           <description xmi:type="style:FlatContainerStyleDescription" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PlatformMapping']/@subContainerMappings[name='PlatformMapping']/@style"/>
         </ownedStyle>
         <actualMapping xmi:type="description_1:ContainerMapping" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PlatformMapping']/@subContainerMappings[name='PlatformMapping']"/>
         <ownedDiagramElements xmi:type="diagram:DNodeContainer" uid="_5G528eZnEfC3J5mhJ-sKFA" name="move(av: real, lv: real)" childrenPresentation="VerticalStack">
-          <target xmi:type="physmod:OperationMapping" href="OA_mapping.pm#//@mappings.0/@operationMappings.0"/>
-          <semanticElements xmi:type="physmod:OperationMapping" href="OA_mapping.pm#//@mappings.0/@operationMappings.0"/>
+          <target xmi:type="physmod:OperationMapping" href="mapping.pm#//@mappings.0/@operationMappings.0"/>
+          <semanticElements xmi:type="physmod:OperationMapping" href="mapping.pm#//@mappings.0/@operationMappings.0"/>
           <ownedStyle xmi:type="diagram:FlatContainerStyle" uid="_5G6eAOZnEfC3J5mhJ-sKFA" showIcon="false" borderSize="1" borderSizeComputationExpression="1" backgroundColor="209,209,209">
             <description xmi:type="style:FlatContainerStyleDescription" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PlatformMapping']/@subContainerMappings[name='PlatformMapping']/@subContainerMappings[name='OpMap']/@style"/>
           </ownedStyle>
           <actualMapping xmi:type="description_1:ContainerMapping" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PlatformMapping']/@subContainerMappings[name='PlatformMapping']/@subContainerMappings[name='OpMap']"/>
           <ownedDiagramElements xmi:type="diagram:DNodeList" uid="_5HVUwOZnEfC3J5mhJ-sKFA" name="Equations">
-            <target xmi:type="physmod:OperationMapping" href="OA_mapping.pm#//@mappings.0/@operationMappings.0"/>
-            <semanticElements xmi:type="physmod:OperationMapping" href="OA_mapping.pm#//@mappings.0/@operationMappings.0"/>
+            <target xmi:type="physmod:OperationMapping" href="mapping.pm#//@mappings.0/@operationMappings.0"/>
+            <semanticElements xmi:type="physmod:OperationMapping" href="mapping.pm#//@mappings.0/@operationMappings.0"/>
             <ownedStyle xmi:type="diagram:FlatContainerStyle" uid="_5HVUweZnEfC3J5mhJ-sKFA" labelSize="10" showIcon="false" borderSize="1" borderSizeComputationExpression="1" backgroundColor="209,209,209">
               <labelFormat>italic</labelFormat>
               <description xmi:type="style:FlatContainerStyleDescription" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PlatformMapping']/@subContainerMappings[name='PlatformMapping']/@subContainerMappings[name='OpMap']/@subContainerMappings[name='Equations']/@style"/>
             </ownedStyle>
             <actualMapping xmi:type="description_1:ContainerMapping" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PlatformMapping']/@subContainerMappings[name='PlatformMapping']/@subContainerMappings[name='OpMap']/@subContainerMappings[name='Equations']"/>
             <ownedElements xmi:type="diagram:DNodeListElement" uid="_5HV70OZnEfC3J5mhJ-sKFA" name="LeftMotor.ControlIn==(lv-av*0.16/2)/0.033">
-              <target xmi:type="robochart:Equals" href="OA_mapping.pm#//@mappings.0/@operationMappings.0/@equations.0"/>
-              <semanticElements xmi:type="robochart:Equals" href="OA_mapping.pm#//@mappings.0/@operationMappings.0/@equations.0"/>
+              <target xmi:type="robochart:Equals" href="mapping.pm#//@mappings.0/@operationMappings.0/@equations.0"/>
+              <semanticElements xmi:type="robochart:Equals" href="mapping.pm#//@mappings.0/@operationMappings.0/@equations.0"/>
               <ownedStyle xmi:type="diagram:Square" uid="_5HWi4OZnEfC3J5mhJ-sKFA" labelSize="10" showIcon="false" labelAlignment="LEFT" labelPosition="node">
                 <description xmi:type="style:SquareDescription" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PlatformMapping']/@subContainerMappings[name='PlatformMapping']/@subContainerMappings[name='OpMap']/@subContainerMappings[name='Equations']/@subNodeMappings[name='equation']/@style"/>
               </ownedStyle>
               <actualMapping xmi:type="description_1:NodeMapping" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PlatformMapping']/@subContainerMappings[name='PlatformMapping']/@subContainerMappings[name='OpMap']/@subContainerMappings[name='Equations']/@subNodeMappings[name='equation']"/>
             </ownedElements>
             <ownedElements xmi:type="diagram:DNodeListElement" uid="_5HXJ8OZnEfC3J5mhJ-sKFA" name="RightMotor.ControlIn==(lv+av*0.16/2)/0.033">
-              <target xmi:type="robochart:Equals" href="OA_mapping.pm#//@mappings.0/@operationMappings.0/@equations.1"/>
-              <semanticElements xmi:type="robochart:Equals" href="OA_mapping.pm#//@mappings.0/@operationMappings.0/@equations.1"/>
+              <target xmi:type="robochart:Equals" href="mapping.pm#//@mappings.0/@operationMappings.0/@equations.1"/>
+              <semanticElements xmi:type="robochart:Equals" href="mapping.pm#//@mappings.0/@operationMappings.0/@equations.1"/>
               <ownedStyle xmi:type="diagram:Square" uid="_5HXJ8eZnEfC3J5mhJ-sKFA" labelSize="10" showIcon="false" labelAlignment="LEFT" labelPosition="node">
                 <description xmi:type="style:SquareDescription" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PlatformMapping']/@subContainerMappings[name='PlatformMapping']/@subContainerMappings[name='OpMap']/@subContainerMappings[name='Equations']/@subNodeMappings[name='equation']/@style"/>
               </ownedStyle>
@@ -4429,15 +4429,15 @@
           </ownedDiagramElements>
         </ownedDiagramElements>
         <ownedDiagramElements xmi:type="diagram:DNodeContainer" uid="_5HiJEOZnEfC3J5mhJ-sKFA" name="closestDistance?closest_distance:real" childrenPresentation="VerticalStack">
-          <target xmi:type="physmod:InputEventMapping" href="OA_mapping.pm#//@mappings.0/@inputEventMappings.0"/>
-          <semanticElements xmi:type="physmod:InputEventMapping" href="OA_mapping.pm#//@mappings.0/@inputEventMappings.0"/>
+          <target xmi:type="physmod:InputEventMapping" href="mapping.pm#//@mappings.0/@inputEventMappings.0"/>
+          <semanticElements xmi:type="physmod:InputEventMapping" href="mapping.pm#//@mappings.0/@inputEventMappings.0"/>
           <ownedStyle xmi:type="diagram:FlatContainerStyle" uid="_5HiwIOZnEfC3J5mhJ-sKFA" showIcon="false" borderSize="1" borderSizeComputationExpression="1" backgroundColor="209,209,209">
             <description xmi:type="style:FlatContainerStyleDescription" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PlatformMapping']/@subContainerMappings[name='PlatformMapping']/@subContainerMappings[name='InputEvMap']/@style"/>
           </ownedStyle>
           <actualMapping xmi:type="description_1:ContainerMapping" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PlatformMapping']/@subContainerMappings[name='PlatformMapping']/@subContainerMappings[name='InputEvMap']"/>
           <ownedDiagramElements xmi:type="diagram:DNodeList" uid="_5HjXMeZnEfC3J5mhJ-sKFA">
-            <target xmi:type="physmod:InputEventMapping" href="OA_mapping.pm#//@mappings.0/@inputEventMappings.0"/>
-            <semanticElements xmi:type="physmod:InputEventMapping" href="OA_mapping.pm#//@mappings.0/@inputEventMappings.0"/>
+            <target xmi:type="physmod:InputEventMapping" href="mapping.pm#//@mappings.0/@inputEventMappings.0"/>
+            <semanticElements xmi:type="physmod:InputEventMapping" href="mapping.pm#//@mappings.0/@inputEventMappings.0"/>
             <graphicalFilters xmi:type="diagram:HideLabelFilter" uid="_5Hj-QOZnEfC3J5mhJ-sKFA"/>
             <ownedStyle xmi:type="diagram:FlatContainerStyle" uid="_5HjXMuZnEfC3J5mhJ-sKFA" labelSize="10" showIcon="false" borderSize="1" borderSizeComputationExpression="1" hideLabelByDefault="true" backgroundColor="209,209,209">
               <labelFormat>italic</labelFormat>
@@ -4445,8 +4445,8 @@
             </ownedStyle>
             <actualMapping xmi:type="description_1:ContainerMapping" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PlatformMapping']/@subContainerMappings[name='PlatformMapping']/@subContainerMappings[name='InputEvMap']/@subContainerMappings[name='Predicate']"/>
             <ownedElements xmi:type="diagram:DNodeListElement" uid="_5Hj-QeZnEfC3J5mhJ-sKFA">
-              <target xmi:type="physmod:InputEventMapping" href="OA_mapping.pm#//@mappings.0/@inputEventMappings.0"/>
-              <semanticElements xmi:type="physmod:InputEventMapping" href="OA_mapping.pm#//@mappings.0/@inputEventMappings.0"/>
+              <target xmi:type="physmod:InputEventMapping" href="mapping.pm#//@mappings.0/@inputEventMappings.0"/>
+              <semanticElements xmi:type="physmod:InputEventMapping" href="mapping.pm#//@mappings.0/@inputEventMappings.0"/>
               <ownedStyle xmi:type="diagram:Square" uid="_5Hj-QuZnEfC3J5mhJ-sKFA" labelSize="10" showIcon="false" labelPosition="node">
                 <description xmi:type="style:SquareDescription" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PlatformMapping']/@subContainerMappings[name='PlatformMapping']/@subContainerMappings[name='InputEvMap']/@subContainerMappings[name='Predicate']/@subNodeMappings[name='Predicate']/@style"/>
               </ownedStyle>
@@ -4454,16 +4454,16 @@
             </ownedElements>
           </ownedDiagramElements>
           <ownedDiagramElements xmi:type="diagram:DNodeList" uid="_5ICfYOZnEfC3J5mhJ-sKFA" name="Equations">
-            <target xmi:type="physmod:InputEventMapping" href="OA_mapping.pm#//@mappings.0/@inputEventMappings.0"/>
-            <semanticElements xmi:type="physmod:InputEventMapping" href="OA_mapping.pm#//@mappings.0/@inputEventMappings.0"/>
+            <target xmi:type="physmod:InputEventMapping" href="mapping.pm#//@mappings.0/@inputEventMappings.0"/>
+            <semanticElements xmi:type="physmod:InputEventMapping" href="mapping.pm#//@mappings.0/@inputEventMappings.0"/>
             <ownedStyle xmi:type="diagram:FlatContainerStyle" uid="_5ICfYeZnEfC3J5mhJ-sKFA" labelSize="10" showIcon="false" borderSize="1" borderSizeComputationExpression="1" backgroundColor="209,209,209">
               <labelFormat>italic</labelFormat>
               <description xmi:type="style:FlatContainerStyleDescription" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PlatformMapping']/@subContainerMappings[name='PlatformMapping']/@subContainerMappings[name='InputEvMap']/@subContainerMappings[name='Equations']/@style"/>
             </ownedStyle>
             <actualMapping xmi:type="description_1:ContainerMapping" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PlatformMapping']/@subContainerMappings[name='PlatformMapping']/@subContainerMappings[name='InputEvMap']/@subContainerMappings[name='Equations']"/>
             <ownedElements xmi:type="diagram:DNodeListElement" uid="_5IDGcOZnEfC3J5mhJ-sKFA" name="closest_distance==TBLidar.closestDistance">
-              <target xmi:type="robochart:Equals" href="OA_mapping.pm#//@mappings.0/@inputEventMappings.0/@equations.0"/>
-              <semanticElements xmi:type="robochart:Equals" href="OA_mapping.pm#//@mappings.0/@inputEventMappings.0/@equations.0"/>
+              <target xmi:type="robochart:Equals" href="mapping.pm#//@mappings.0/@inputEventMappings.0/@equations.0"/>
+              <semanticElements xmi:type="robochart:Equals" href="mapping.pm#//@mappings.0/@inputEventMappings.0/@equations.0"/>
               <ownedStyle xmi:type="diagram:Square" uid="_5IDGceZnEfC3J5mhJ-sKFA" labelSize="10" showIcon="false" labelAlignment="LEFT" labelPosition="node">
                 <description xmi:type="style:SquareDescription" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PlatformMapping']/@subContainerMappings[name='PlatformMapping']/@subContainerMappings[name='InputEvMap']/@subContainerMappings[name='Equations']/@subNodeMappings[name='equation']/@style"/>
               </ownedStyle>
@@ -4472,15 +4472,15 @@
           </ownedDiagramElements>
         </ownedDiagramElements>
         <ownedDiagramElements xmi:type="diagram:DNodeContainer" uid="_5HiwIuZnEfC3J5mhJ-sKFA" name="closestAngle?closest_angle:real" childrenPresentation="VerticalStack">
-          <target xmi:type="physmod:InputEventMapping" href="OA_mapping.pm#//@mappings.0/@inputEventMappings.1"/>
-          <semanticElements xmi:type="physmod:InputEventMapping" href="OA_mapping.pm#//@mappings.0/@inputEventMappings.1"/>
+          <target xmi:type="physmod:InputEventMapping" href="mapping.pm#//@mappings.0/@inputEventMappings.1"/>
+          <semanticElements xmi:type="physmod:InputEventMapping" href="mapping.pm#//@mappings.0/@inputEventMappings.1"/>
           <ownedStyle xmi:type="diagram:FlatContainerStyle" uid="_5HiwI-ZnEfC3J5mhJ-sKFA" showIcon="false" borderSize="1" borderSizeComputationExpression="1" backgroundColor="209,209,209">
             <description xmi:type="style:FlatContainerStyleDescription" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PlatformMapping']/@subContainerMappings[name='PlatformMapping']/@subContainerMappings[name='InputEvMap']/@style"/>
           </ownedStyle>
           <actualMapping xmi:type="description_1:ContainerMapping" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PlatformMapping']/@subContainerMappings[name='PlatformMapping']/@subContainerMappings[name='InputEvMap']"/>
           <ownedDiagramElements xmi:type="diagram:DNodeList" uid="_5IDGcuZnEfC3J5mhJ-sKFA">
-            <target xmi:type="physmod:InputEventMapping" href="OA_mapping.pm#//@mappings.0/@inputEventMappings.1"/>
-            <semanticElements xmi:type="physmod:InputEventMapping" href="OA_mapping.pm#//@mappings.0/@inputEventMappings.1"/>
+            <target xmi:type="physmod:InputEventMapping" href="mapping.pm#//@mappings.0/@inputEventMappings.1"/>
+            <semanticElements xmi:type="physmod:InputEventMapping" href="mapping.pm#//@mappings.0/@inputEventMappings.1"/>
             <graphicalFilters xmi:type="diagram:HideLabelFilter" uid="_5IDtgeZnEfC3J5mhJ-sKFA"/>
             <ownedStyle xmi:type="diagram:FlatContainerStyle" uid="_5IDGc-ZnEfC3J5mhJ-sKFA" labelSize="10" showIcon="false" borderSize="1" borderSizeComputationExpression="1" hideLabelByDefault="true" backgroundColor="209,209,209">
               <labelFormat>italic</labelFormat>
@@ -4488,8 +4488,8 @@
             </ownedStyle>
             <actualMapping xmi:type="description_1:ContainerMapping" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PlatformMapping']/@subContainerMappings[name='PlatformMapping']/@subContainerMappings[name='InputEvMap']/@subContainerMappings[name='Predicate']"/>
             <ownedElements xmi:type="diagram:DNodeListElement" uid="_5IDtguZnEfC3J5mhJ-sKFA">
-              <target xmi:type="physmod:InputEventMapping" href="OA_mapping.pm#//@mappings.0/@inputEventMappings.1"/>
-              <semanticElements xmi:type="physmod:InputEventMapping" href="OA_mapping.pm#//@mappings.0/@inputEventMappings.1"/>
+              <target xmi:type="physmod:InputEventMapping" href="mapping.pm#//@mappings.0/@inputEventMappings.1"/>
+              <semanticElements xmi:type="physmod:InputEventMapping" href="mapping.pm#//@mappings.0/@inputEventMappings.1"/>
               <ownedStyle xmi:type="diagram:Square" uid="_5IDtg-ZnEfC3J5mhJ-sKFA" labelSize="10" showIcon="false" labelPosition="node">
                 <description xmi:type="style:SquareDescription" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PlatformMapping']/@subContainerMappings[name='PlatformMapping']/@subContainerMappings[name='InputEvMap']/@subContainerMappings[name='Predicate']/@subNodeMappings[name='Predicate']/@style"/>
               </ownedStyle>
@@ -4497,16 +4497,16 @@
             </ownedElements>
           </ownedDiagramElements>
           <ownedDiagramElements xmi:type="diagram:DNodeList" uid="_5IEUkOZnEfC3J5mhJ-sKFA" name="Equations">
-            <target xmi:type="physmod:InputEventMapping" href="OA_mapping.pm#//@mappings.0/@inputEventMappings.1"/>
-            <semanticElements xmi:type="physmod:InputEventMapping" href="OA_mapping.pm#//@mappings.0/@inputEventMappings.1"/>
+            <target xmi:type="physmod:InputEventMapping" href="mapping.pm#//@mappings.0/@inputEventMappings.1"/>
+            <semanticElements xmi:type="physmod:InputEventMapping" href="mapping.pm#//@mappings.0/@inputEventMappings.1"/>
             <ownedStyle xmi:type="diagram:FlatContainerStyle" uid="_5IEUkeZnEfC3J5mhJ-sKFA" labelSize="10" showIcon="false" borderSize="1" borderSizeComputationExpression="1" backgroundColor="209,209,209">
               <labelFormat>italic</labelFormat>
               <description xmi:type="style:FlatContainerStyleDescription" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PlatformMapping']/@subContainerMappings[name='PlatformMapping']/@subContainerMappings[name='InputEvMap']/@subContainerMappings[name='Equations']/@style"/>
             </ownedStyle>
             <actualMapping xmi:type="description_1:ContainerMapping" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PlatformMapping']/@subContainerMappings[name='PlatformMapping']/@subContainerMappings[name='InputEvMap']/@subContainerMappings[name='Equations']"/>
             <ownedElements xmi:type="diagram:DNodeListElement" uid="_5IE7oOZnEfC3J5mhJ-sKFA" name="closest_angle==TBLidar.closestAngle">
-              <target xmi:type="robochart:Equals" href="OA_mapping.pm#//@mappings.0/@inputEventMappings.1/@equations.0"/>
-              <semanticElements xmi:type="robochart:Equals" href="OA_mapping.pm#//@mappings.0/@inputEventMappings.1/@equations.0"/>
+              <target xmi:type="robochart:Equals" href="mapping.pm#//@mappings.0/@inputEventMappings.1/@equations.0"/>
+              <semanticElements xmi:type="robochart:Equals" href="mapping.pm#//@mappings.0/@inputEventMappings.1/@equations.0"/>
               <ownedStyle xmi:type="diagram:Square" uid="_5IE7oeZnEfC3J5mhJ-sKFA" labelSize="10" showIcon="false" labelAlignment="LEFT" labelPosition="node">
                 <description xmi:type="style:SquareDescription" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PlatformMapping']/@subContainerMappings[name='PlatformMapping']/@subContainerMappings[name='InputEvMap']/@subContainerMappings[name='Equations']/@subNodeMappings[name='equation']/@style"/>
               </ownedStyle>
@@ -4517,8 +4517,8 @@
       </ownedDiagramElements>
     </ownedDiagramElements>
     <ownedDiagramElements xmi:type="diagram:DNodeList" uid="_5IE7ouZnEfC3J5mhJ-sKFA" name="p-model reference" incomingEdges="_5JtTUOZnEfC3J5mhJ-sKFA" width="10" height="6">
-      <target xmi:type="physmod:PlatformMapping" href="OA_mapping.pm#//@mappings.0"/>
-      <semanticElements xmi:type="physmod:PlatformMapping" href="OA_mapping.pm#//@mappings.0"/>
+      <target xmi:type="physmod:PlatformMapping" href="mapping.pm#//@mappings.0"/>
+      <semanticElements xmi:type="physmod:PlatformMapping" href="mapping.pm#//@mappings.0"/>
       <ownedStyle xmi:type="diagram:FlatContainerStyle" uid="_5IE7o-ZnEfC3J5mhJ-sKFA" iconPath="/circus.robocalc.robosim.physmod.graphical/png16/006-robot-arm.png" borderSize="1" borderSizeComputationExpression="1" backgroundColor="136,136,136" foregroundColor="136,136,136">
         <description xmi:type="style:FlatContainerStyleDescription" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='PModelReference']/@style"/>
       </ownedStyle>
@@ -4534,8 +4534,8 @@
       </ownedElements>
     </ownedDiagramElements>
     <ownedDiagramElements xmi:type="diagram:DNodeList" uid="_5ILCQeZnEfC3J5mhJ-sKFA" name="d-model reference" incomingEdges="_5Jt6ZOZnEfC3J5mhJ-sKFA" width="10" height="6">
-      <target xmi:type="physmod:PlatformMapping" href="OA_mapping.pm#//@mappings.0"/>
-      <semanticElements xmi:type="physmod:PlatformMapping" href="OA_mapping.pm#//@mappings.0"/>
+      <target xmi:type="physmod:PlatformMapping" href="mapping.pm#//@mappings.0"/>
+      <semanticElements xmi:type="physmod:PlatformMapping" href="mapping.pm#//@mappings.0"/>
       <ownedStyle xmi:type="diagram:FlatContainerStyle" uid="_5ILCQuZnEfC3J5mhJ-sKFA" showIcon="false" borderSize="1" borderSizeComputationExpression="1" backgroundColor="136,136,136" foregroundColor="136,136,136">
         <description xmi:type="style:FlatContainerStyleDescription" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@containerMappings[name='DModelReference']/@style"/>
       </ownedStyle>
@@ -4551,7 +4551,7 @@
       </ownedElements>
     </ownedDiagramElements>
     <ownedDiagramElements xmi:type="diagram:DEdge" uid="_5JtTUOZnEfC3J5mhJ-sKFA" sourceNode="_5GiDgOZnEfC3J5mhJ-sKFA" targetNode="_5IE7ouZnEfC3J5mhJ-sKFA">
-      <target xmi:type="physmod:PlatformMapping" href="OA_mapping.pm#//@mappings.0"/>
+      <target xmi:type="physmod:PlatformMapping" href="mapping.pm#//@mappings.0"/>
       <ownedStyle xmi:type="diagram:EdgeStyle" uid="_5Jt6YOZnEfC3J5mhJ-sKFA" targetArrow="NoDecoration" size="2" routingStyle="manhattan">
         <description xmi:type="style:EdgeStyleDescription" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@edgeMappings[name='p-model']/@style"/>
         <centerLabelStyle xmi:type="diagram:CenterLabelStyle" uid="_5Jt6YeZnEfC3J5mhJ-sKFA" labelSize="12"/>
@@ -4559,7 +4559,7 @@
       <actualMapping xmi:type="description_1:EdgeMapping" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@edgeMappings[name='p-model']"/>
     </ownedDiagramElements>
     <ownedDiagramElements xmi:type="diagram:DEdge" uid="_5Jt6ZOZnEfC3J5mhJ-sKFA" sourceNode="_5GiDgOZnEfC3J5mhJ-sKFA" targetNode="_5ILCQeZnEfC3J5mhJ-sKFA">
-      <target xmi:type="physmod:PlatformMapping" href="OA_mapping.pm#//@mappings.0"/>
+      <target xmi:type="physmod:PlatformMapping" href="mapping.pm#//@mappings.0"/>
       <ownedStyle xmi:type="diagram:EdgeStyle" uid="_5Jt6ZeZnEfC3J5mhJ-sKFA" targetArrow="NoDecoration" size="2" routingStyle="manhattan">
         <description xmi:type="style:EdgeStyleDescription" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer/@edgeMappings[name='d-model']/@style"/>
         <centerLabelStyle xmi:type="diagram:CenterLabelStyle" uid="_5Jt6ZuZnEfC3J5mhJ-sKFA" labelSize="12"/>
@@ -4569,6 +4569,6 @@
     <description xmi:type="description_1:DiagramDescription" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']"/>
     <filterVariableHistory xmi:type="diagram:FilterVariableHistory" uid="_5GYSgeZnEfC3J5mhJ-sKFA"/>
     <activatedLayers xmi:type="description_1:Layer" href="platform:/plugin/circus.robocalc.robosim.physmod.graphical/description/physmod.odesign#//@ownedViewpoints[name='PhysMod']/@ownedRepresentations[name='Map']/@defaultLayer"/>
-    <target xmi:type="physmod:PMPackage" href="OA_mapping.pm#/"/>
+    <target xmi:type="physmod:PMPackage" href="mapping.pm#/"/>
   </diagram:DSemanticDiagram>
 </xmi:XMI>
