@@ -78,6 +78,7 @@ Each method listed here maps to the data directory it uses. Most T4 unit tests u
 | [GuidedChoiceUtilsTest] | testEvaluateVariableWRTConstraintsLongChainResolvesF | Inline |
 | [GuidedChoiceUtilsTest] | testEvaluateVariableWRTConstraintsConstantNotOnLink | Inline |
 | [GuidedChoiceUtilsTest] | testEvaluateVariableWRTConstraintsCycleThrows | Inline |
+| [GuidedChoiceUtilsTest] | testResolveRequestedVelocityAndDamping | Inline |
 | [GuidedChoiceUtilsTest] | testResolveExpressionRefExpKnownConstant | Inline |
 | [GuidedChoiceUtilsTest] | testResolveExpressionPlusPartialConstant | Inline |
 | [GuidedChoiceUtilsTest] | testResolveExpressionPlusAllConstants | Inline |
@@ -88,7 +89,6 @@ Each method listed here maps to the data directory it uses. Most T4 unit tests u
 | [GuidedChoiceUtilsTest] | testTryDirectRelation_LeftSide | Inline |
 | [GuidedChoiceUtilsTest] | testTryDirectRelation_RightSide | Inline |
 | [GuidedChoiceUtilsTest] | testTryDirectRelation_NoRelation | Inline |
-| [GuidedChoiceUtilsTest] | testAddLocalToPModelWithNullTypeDefaultsToNull | Inline |
 | [GuidedChoiceUtilsTest] | testAlgebraicConstraintDetection | Inline |
 | [GuidedChoiceUtilsTest] | testEvaluateVariableWithMixedConstraints | Inline |
 | [GuidedChoiceUtilsTest] | testConstraintFormatRecognition | Inline |

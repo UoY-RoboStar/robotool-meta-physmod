@@ -12,7 +12,7 @@ Solution SKO_Generator {
         Link { name: String; index: int; bodies: seq(Body); actuators: seq(Actuator); def: LinkDef; joints: seq(Joint) };
         LinkDef { inertial: Inertial };
         Joint { name: String; geometry: Geom; axis: vec(3); def: JointDef };
-        JointDef { locals: seq(VariableList) };
+        JointDef { locals: seq(VariableList); constants: seq(VariableList) };
         Body { name: String; def: BodyDef };
         BodyDef { inertial: Inertial; geometry: Geometry };
         Actuator { name: String; def: ActuatorDef };
@@ -35,7 +35,6 @@ Solution SKO_Generator {
         actIdx: int = 0;
         currentLink: Link;
         currentJoint: Joint;
-        jointIndexCounter: int = 0;
         currentActuator: Actuator;
         currentActuatorDef: ActuatorDef;
         numConstLists: int = 0;
@@ -374,27 +373,9 @@ Solution SKO_Generator {
 
         };
 
-        // System-level link variables (iterate by link number 1..n for correct ordering)
-        for (k: int in range(1, n + 1, 1)) {
-            addInOut(pmodel, "B_" + k, "mat(4,4)");
-            addInOut(pmodel, "X_T_" + k, "mat(6,6)");
-            addInOut(pmodel, "M_" + k, "mat(6,6)");
-            addInOut(pmodel, "T_geom_" + k, "mat(4,4)");
-            addInOut(pmodel, "T_offset_" + k, "mat(4,4)");
-            // r_v and T transform only for non-base links (k < n)
-            if (k < n) {
-                addInOut(pmodel, "r_v" + k, "real", "1");
-                addInOut(pmodel, "T_" + (k + 1) + "_" + k, "mat(4,4)");
-            };
-        };
-
-        // Add X_J variables at system level
-        for (k: int in range(1, n, 1)) {
-            addInOut(pmodel, "X_J_" + k, "mat(6,6)");
-        };
-
         // Joint variables
-        jointIndexCounter = 0;
+        dampedJoints: seq(Joint) = pmodel.joints;
+        numDampedJoints: int = 0;
         for (idx: int in range(0, n, 1)) {
             currentLink = pmodel.links[idx];
             linkNum = getVariable(currentLink, "number");
@@ -435,8 +416,69 @@ Solution SKO_Generator {
                 jr5: String = "H_" + jNum + " == " + currentJoint.name + " . H";
                 jr6: String = "X_J_" + jNum + " == " + currentJoint.name + " . XJ";
                 jointRelation: String = jr1 + " /\\ " + jr2 + " /\\ " + jr3 + " /\\ " + jr4 + " /\\ " + jr5 + " /\\ " + jr6;
+                jointDef: JointDef = currentJoint.def;
+                damped: bool = false;
+                for (constants: VariableList in jointDef.constants) {
+                    for (variable: Variable in constants.vars) {
+                        if (variable.name == "damping") {
+                            damped = true;
+                        };
+                    };
+                };
+                if (damped) {
+                    dampedJoints[numDampedJoints] = currentJoint;
+                    numDampedJoints = numDampedJoints + 1;
+                    jointRelation = jointRelation + " /\\ damping_" + jNum + " == " + currentJoint.name + " . damping";
+                };
                 createRelation(currentJoint, jointRelation);
             };
+        };
+
+        dampingMatrix: String = "";
+        if (numDampedJoints > 0) {
+            addInOut(pmodel, "damping", "mat(" + (n - 1) + "," + (n - 1) + ")");
+            addInOut(pmodel, "tau_d", "vec(" + (n - 1) + ")");
+            for (dr: int in range(1, n, 1)) {
+                if (dr > 1) {
+                    dampingMatrix = dampingMatrix + " ; ";
+                };
+                diagonal: String = "0.0";
+                for (i: int in range(0, numDampedJoints, 1)) {
+                    if (getVariable(dampedJoints[i], "number") == dr) {
+                        diagonal = "damping_" + dr;
+                        addInOut(pmodel, diagonal, "real");
+                    };
+                };
+                for (dc: int in range(1, n, 1)) {
+                    if (dc > 1) {
+                        dampingMatrix = dampingMatrix + " , ";
+                    };
+                    if (dr == dc) {
+                        dampingMatrix = dampingMatrix + diagonal;
+                    } else {
+                        dampingMatrix = dampingMatrix + "0.0";
+                    };
+                };
+            };
+        };
+
+        // System-level link variables (iterate by link number 1..n for correct ordering)
+        for (k: int in range(1, n + 1, 1)) {
+            addInOut(pmodel, "B_" + k, "mat(4,4)");
+            addInOut(pmodel, "X_T_" + k, "mat(6,6)");
+            addInOut(pmodel, "M_" + k, "mat(6,6)");
+            addInOut(pmodel, "T_geom_" + k, "mat(4,4)");
+            addInOut(pmodel, "T_offset_" + k, "mat(4,4)");
+            // r_v and T transform only for non-base links (k < n)
+            if (k < n) {
+                addInOut(pmodel, "r_v" + k, "real", "1");
+                addInOut(pmodel, "T_" + (k + 1) + "_" + k, "mat(4,4)");
+            };
+        };
+
+        // Add X_J variables at system level
+        for (k: int in range(1, n, 1)) {
+            addInOut(pmodel, "X_J_" + k, "mat(6,6)");
         };
 
         // Second pass: equations and constraints
@@ -458,6 +500,13 @@ Solution SKO_Generator {
             // Create mass matrix equations
             createMassMatrixEquations(currentLink, linkNum);
 
+            damped: bool = false;
+            for (i: int in range(0, numDampedJoints, 1)) {
+                if (getVariable(dampedJoints[i], "number") == linkNum) {
+                    damped = true;
+                };
+            };
+
             // SKO velocity/force equations - order depends on link type
             if (linkNum < n) {
                 // Non-base links: V, alpha, tau, B, then f
@@ -466,7 +515,12 @@ Solution SKO_Generator {
                 createEquation(currentLink, "alpha_" + linkNum + " == adj(phi_" + (linkNum + 1) + "_" + linkNum +
                     ") * _alpha_" + (linkNum + 1) + " + adj(H_" + linkNum +
                     ") * derivative(theta_" + linkNum + ") + a_" + linkNum);
-                createEquation(currentLink, "tau_" + linkNum + " == H_" + linkNum + " * f_" + linkNum);
+                if (damped) {
+                    addInOut(currentLink, "tau_d_" + linkNum, "vec(1)");
+                    createEquation(currentLink, "tau_" + linkNum + " == H_" + linkNum + " * f_" + linkNum + " + tau_d_" + linkNum);
+                } else {
+                    createEquation(currentLink, "tau_" + linkNum + " == H_" + linkNum + " * f_" + linkNum);
+                };
                 createEquation(currentLink, "B_" + linkNum + " == _B_" + (linkNum + 1) + " * T_" + (linkNum + 1) + "_" + linkNum);
                 // Force propagation equation for non-base links
                 if (linkNum == 1) {
@@ -507,6 +561,9 @@ Solution SKO_Generator {
             if (linkNum < n) {
                 rl8: String = "submatrix(H)(" + (linkNum - 1) + "," + (6 * (linkNum - 1)) + ",1,6) == " + currentLink.name + " . H_" + linkNum;
                 linkRelation = linkRelation + " /\\ " + rl8;
+                if (damped) {
+                    linkRelation = linkRelation + " /\\ tau_d[" + (linkNum - 1) + "] == (" + currentLink.name + " . tau_d_" + linkNum + ")[0]";
+                };
             };
             createRelation(currentLink, linkRelation);
 
@@ -578,9 +635,17 @@ Solution SKO_Generator {
         createEquation(pmodel, "V == adj(phi) * adj(H) * derivative(theta)");
         createEquation(pmodel, "alpha == adj(phi) * adj(H) * derivative(theta) + a");
         createEquation(pmodel, "f == phi * (M * alpha + b)");
-        createEquation(pmodel, "tau == M_mass * derivative(derivative(theta)) + C");
+        if (numDampedJoints > 0) {
+            createEquation(pmodel, "tau == M_mass * derivative(derivative(theta)) + C + tau_d");
+        } else {
+            createEquation(pmodel, "tau == M_mass * derivative(derivative(theta)) + C");
+        };
         createEquation(pmodel, "M_mass == H * phi * M * adj(phi) * adj(H)");
         createEquation(pmodel, "C == H * phi(M * adj(phi) * a + b)");
+        if (numDampedJoints > 0) {
+            createEquation(pmodel, "tau_d == damping * derivative(theta)");
+            createEquation(pmodel, "damping == [| " + dampingMatrix + " |]");
+        };
 
         // Cascade equations for B_k
         createEquation(pmodel, "B_1 == B_3 * T_3_2 * T_2_1");

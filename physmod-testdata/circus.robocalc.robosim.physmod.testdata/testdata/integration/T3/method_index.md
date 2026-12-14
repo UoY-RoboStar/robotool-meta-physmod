@@ -14,6 +14,7 @@ Each method listed here maps to the data directory it uses. Data directories con
 | [AcrobotFeatherstoneTest] | testExpectedOutputIsValid | [RobotExamples/acrobot/Featherstone/](RobotExamples/acrobot/Featherstone/) |
 | [AcrobotFeatherstoneTest] | testFeatherstoneFormulationDetection | [RobotExamples/acrobot/Featherstone/](RobotExamples/acrobot/Featherstone/) |
 | [AcrobotControlledTest] | testSKOGenerator_AcrobotWithControlledMotor | [RobotExamples/acrobot_controlled/SKO/](RobotExamples/acrobot_controlled/SKO/) |
+| [AcrobotControlledTest] | testDampedJointsReachTheEquationsOfMotion | [RobotExamples/acrobot_controlled/SKO/](RobotExamples/acrobot_controlled/SKO/) |
 | [MobileRobotSKOTest] | testSKOGenerator_TurtlebotMesh | [RobotExamples/MobileRobot/SKO/](RobotExamples/MobileRobot/SKO/) |
 | [MobileRobotSKOTest] | testExpectedOutputIsValid | [RobotExamples/MobileRobot/SKO/](RobotExamples/MobileRobot/SKO/) |
 | [ClosedChainSKOTest] | testClosedChainTopologyDetection | [ClosedChain/SKO/](ClosedChain/SKO/) |

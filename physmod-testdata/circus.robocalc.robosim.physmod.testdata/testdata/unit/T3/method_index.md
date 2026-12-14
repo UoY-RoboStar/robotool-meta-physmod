@@ -98,6 +98,7 @@ Each method listed here maps to the data directory it uses. Data directories con
 | [LocaliseRefsTest] | testConvertReferenceJointsToLocalWithNoReferenceJoints | [localiseRefs/convertReferenceJointsToLocal/](localiseRefs/convertReferenceJointsToLocal/) |
 | [LocaliseRefsTest] | testCreateLocalJointPreservesNestedActuators | [localiseRefs/convertReferenceJointsToLocal/](localiseRefs/convertReferenceJointsToLocal/) |
 | [LocaliseRefsTest] | testCreateLocalJointPreservesNestedSensors | [localiseRefs/convertReferenceJointsToLocal/](localiseRefs/convertReferenceJointsToLocal/) |
+| [LocaliseRefsTest] | testCreateLocalJointAppliesInstantiations | [metamodelCoverage/SKO/Constants/](../../integration/T3/metamodelCoverage/SKO/Constants/) |
 | [LocaliseRefsTest] | testConvertRefLinks | [localiseRefs/convertReferenceLinksToLocal/](localiseRefs/convertReferenceLinksToLocal/) |
 | [LocaliseRefsTest] | testConvertRefSensors | [localiseRefs/convertReferenceSensorsToLocal/](localiseRefs/convertReferenceSensorsToLocal/) |
 | [LocaliseRefsTest] | testConvertRefSensorsJointScope | [localiseRefs/convertReferenceSensorsToLocal/](localiseRefs/convertReferenceSensorsToLocal/) |

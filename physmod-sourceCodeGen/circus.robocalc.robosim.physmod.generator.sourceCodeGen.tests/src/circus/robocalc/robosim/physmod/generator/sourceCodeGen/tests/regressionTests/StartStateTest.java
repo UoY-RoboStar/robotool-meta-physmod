@@ -37,6 +37,9 @@ public class StartStateTest {
                 "The link transforms are not computed from the start angles at start-up");
             assertTrue(startUp.contains("BaseLink_ShoulderEncoder_AngleOut = ShoulderEncoderAngle;"),
                 "The encoder reading is not computed from the start state at start-up");
+            // The damping torque starts from the start velocity, and is computed there exactly once
+            assertEquals(1, startUp.split("tau_d = \\(damping \\* d_theta\\);", -1).length - 1,
+                "The damping torque is not computed once from the start velocity at start-up");
         } finally {
             Generation.delete(Generation.projectOf(engine));
         }

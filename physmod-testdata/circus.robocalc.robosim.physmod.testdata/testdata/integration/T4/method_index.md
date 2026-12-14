@@ -18,11 +18,8 @@ Each method listed here maps to the data directory it uses. Data directories con
 | [AcrobotControlledProofTest] | testT4_GenerateOutput_AcrobotControlled | [AcrobotControlled/SKO/FullSimulation_Visual_Proof/](AcrobotControlled/SKO/FullSimulation_Visual_Proof/) |
 | [AcrobotControlledProofTest] | testT4_GenerateOutput_AcrobotControlled_WithProof | [AcrobotControlled/SKO/FullSimulation_Visual_Proof/](AcrobotControlled/SKO/FullSimulation_Visual_Proof/) |
 | [AcrobotControlledProofTest] | testT4_CombinedSolutions_GeneralisedPosition_PlatformMapping_Proof | [AcrobotControlled/SKO/FullSimulation_Visual_Proof/](AcrobotControlled/SKO/FullSimulation_Visual_Proof/) |
-| [AcrobotControlledMappingTest] | testLoadAcrobotControlledT3 | [AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/](AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/) |
-| [AcrobotControlledMappingTest] | testMappingPmExists | [AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/](AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/) |
-| [AcrobotControlledMappingTest] | testT4_PlatformMapping_Solution | [AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/](AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/) |
-| [AcrobotControlledMappingTest] | testT4_GenerateOutput_AcrobotControlled_Mapping | [AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/](AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/) |
 | [AcrobotControlledMappingTest] | testT4_CompareWithExpected | [AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/](AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/) |
+| [AcrobotControlledMappingTest] | testT4_UnequalDampingFromJointReferences | [T3 joint references](../T3/RobotExamples/acrobot_controlled/SKO/input/), [AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/](AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/) |
 | [MappingPMIntegrationTest] | testParseMappingPm_AcrobotControlled | [AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/](AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/) |
 | [MappingPMIntegrationTest] | testExtractOperationMappings | [AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/](AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/) |
 | [MappingPMIntegrationTest] | testExtractInputEventMappings | [AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/](AcrobotControlled/SKO/FullSimulation_Visualisation_Mapping/) |

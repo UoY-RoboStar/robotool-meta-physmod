@@ -63,8 +63,8 @@ constraint " (submatrix(M)(12,12,6,6)) [ t == 0] ==[|0.101,0.0,0.0,0.0,-0.010000
 constraint " (C) [ t == 0] ==zeroVec(2)"
 constraint " (N) [ t == 0] ==2"
 constraint " (phi) [ t == 0] ==zeroMat(18, 18)"
-constraint " (theta) [ t == 0] ==zeroVec(2)"
-constraint " (d_theta) [ t == 0] ==zeroVec(2)"
+constraint " (theta) [ t == 0] ==[|-0.1; 0.1|]"
+constraint " (d_theta) [ t == 0] ==[|0.02; 0.0|]"
 constraint " (dd_theta) [ t == 0] ==zeroVec(2)"
 constraint " (alpha) [ t == 0] ==zeroVec(18)"
 constraint " (V) [ t == 0] ==zeroVec(18)"
@@ -112,8 +112,7 @@ SolutionRef {
 input Local { name damping type "matrix(real,2,2)" }
 input Local { name d_theta type "vector(real,2)" }
 constraint " (damping) [ t == 0] ==[|0.1,0.0; 0.0,0.1|]"
-constraint " (tau_d) [ t == 0] ==zeroVec(2)"
-constraint " (d_theta) [ t == 0] ==zeroVec(2)"
+constraint " (tau_d) [ t == t] ==damping*d_theta"
 }
 SolutionRef {
 	expression Local { name dd_theta type "vector(real,2)" }
@@ -129,7 +128,6 @@ constraint " (M_inv) [ t == 0] ==zeroMat(2, 2)"
 constraint " (tau) [ t == 0] ==zeroVec(2)"
 constraint " (dd_theta) [ t == 0] ==zeroVec(2)"
 constraint " (C) [ t == 0] ==zeroVec(2)"
-constraint " (tau_d) [ t == 0] ==zeroVec(2)"
 }
 SolutionRef {
 	expression Local { name d_theta type "vector(real,2)" }
@@ -248,7 +246,7 @@ constraint " (H_1) [ t == 0] ==[| 1 , 0 , 0 , 0 , 0 , 0 |]"
 constraint " (H_2) [ t == 0] ==[| 1 , 0 , 0 , 0 , 0 , 0 |]"
 constraint " (submatrix(H)(0,0,1,6)) [ t == 0] ==[| 1 , 0 , 0 , 0 , 0 , 0 |]"
 constraint " (submatrix(H)(1,6,1,6)) [ t == 0] ==[| 1 , 0 , 0 , 0 , 0 , 0 |]"
-constraint " (theta) [ t == 0] ==zeroVec(2)"
+constraint " (theta) [ t == 0] ==[|-0.1; 0.1|]"
 constraint " (X_J_1) [ t == 0] ==[|1.0,0.0,0.0,0.0,0.0,0.0; 0.0,1.0,0.0,0.0,0.0,0.0; 0.0,0.0,1.0,0.0,0.0,0.0; 0.0,0.0,0.0,1.0,0.0,0.0; 0.0,0.0,0.0,0.0,1.0,0.0; 0.0,0.0,0.0,0.0,0.0,1.0|]"
 constraint " (X_J_1) [ t == t] ==[|1,0,0,0,0,0; 0,cos(theta(0)),-sin(theta(0)),0,0,0; 0,sin(theta(0)),cos(theta(0)),0,0,0; 0,0,0,1,0,0; 0,0,0,0,cos(theta(0)),-sin(theta(0)); 0,0,0,0,sin(theta(0)),cos(theta(0))|]"
 constraint " (X_J_2) [ t == 0] ==[|1.0,0.0,0.0,0.0,0.0,0.0; 0.0,1.0,0.0,0.0,0.0,0.0; 0.0,0.0,1.0,0.0,0.0,0.0; 0.0,0.0,0.0,1.0,0.0,0.0; 0.0,0.0,0.0,0.0,1.0,0.0; 0.0,0.0,0.0,0.0,0.0,1.0|]"

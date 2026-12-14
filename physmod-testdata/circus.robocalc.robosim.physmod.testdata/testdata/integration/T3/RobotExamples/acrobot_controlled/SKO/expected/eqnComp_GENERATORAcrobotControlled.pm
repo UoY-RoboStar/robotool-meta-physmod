@@ -3,7 +3,7 @@
 // Uses reference components from physmod-lib for joints, actuators, and sensors
 
 import physmod::math::*
-import physmod::SKO::joints::Revolute_x
+import physmod::SKO::joints::Revolute_x_damped
 import physmod::trivial::actuators::ControlledMotor
 import physmod::trivial::sensors::JointEncoder
 
@@ -72,6 +72,7 @@ pmodel AcrobotControlled {
 				local number : real = 2
 				local poseVec : vector ( real , 6 ) = [| 0.0 , 0.0 , - 0.1 , 0.0 , 0.0 , 0.0 |]
 				const H : vector ( real , 6 ) = (| 1 , 0 , 0 , 0 , 0 , 0 |)
+				const damping : real = 0.1
 				equation XJ == [| 1 , 0 , 0 , 0 , 0 , 0 ; 0 , cos ( theta ) , - sin ( theta ) , 0 , 0 , 0 ; 0 , sin ( theta ) , cos ( theta ) , 0 , 0 , 0 ; 0 , 0 , 0 , 1 , 0 , 0 ; 0 , 0 , 0 , 0 , cos ( theta ) , - sin ( theta ) ; 0 , 0 , 0 , 0 , sin ( theta ) , cos ( theta ) |]
 				equation _B_3 == B_3
 				equation _V_3 == V_3
@@ -87,7 +88,7 @@ pmodel AcrobotControlled {
 				pitch = 0.0
 				yaw = 0.0
 			}
-			relation B_3 == ShoulderJoint . B_3 /\ V_3 == ShoulderJoint . V_3 /\ alpha_3 == ShoulderJoint . alpha_3 /\ theta [ 1 ] == ShoulderJoint . theta /\ H_2 == ShoulderJoint . H /\ X_J_2 == ShoulderJoint . XJ
+			relation B_3 == ShoulderJoint . B_3 /\ V_3 == ShoulderJoint . V_3 /\ alpha_3 == ShoulderJoint . alpha_3 /\ theta [ 1 ] == ShoulderJoint . theta /\ H_2 == ShoulderJoint . H /\ X_J_2 == ShoulderJoint . XJ /\ damping_2 == ShoulderJoint . damping
 		}
 		local sensor ShoulderEncoder {
 			def {
@@ -141,6 +142,7 @@ pmodel AcrobotControlled {
 			InOut X_J_2 : matrix ( real , 6 , 6 )
 			InOut r_v2 : real = 1
 			InOut tau_2 : vector ( real , 1 )
+			InOut tau_d_2 : vector ( real , 1 )
 			local number : real = 2
 			local poseVec : vector ( real , 6 ) = [| 0.0 , 0.0 , - 0.7 , 0.0 , 0.0 , 0.0 |]
 			equation submatrix ( M_2 ) ( 0 , 0 , 3 , 3 ) == I_C_2 + m_2 * transpose ( skew ( c_2 ) ) * skew ( c_2 )
@@ -149,7 +151,7 @@ pmodel AcrobotControlled {
 			equation submatrix ( M_2 ) ( 3 , 3 , 3 , 3 ) == m_2 * identity ( 3 )
 			equation V_2 == adj ( phi_3_2 ) * _V_3 + adj ( H_2 ) * derivative ( theta_2 )
 			equation alpha_2 == adj ( phi_3_2 ) * _alpha_3 + adj ( H_2 ) * derivative ( derivative ( theta_2 ) ) + a_2
-			equation tau_2 == H_2 * f_2
+			equation tau_2 == H_2 * f_2 + tau_d_2
 			equation B_2 == _B_3 * T_3_2
 			equation f_2 == phi_2_1 * _f_1 + M_2 * alpha_2 + b_2
 			Constraint ( B_2 ) [ t == 0 ] == [| 1.000000 , 0.000000 , 0.000000 , 0.000000 ; 0.000000 , 1.000000 , 0.000000 , 0.000000 ; - 0.000000 , 0.000000 , 1.000000 , - 0.2 ; 0 , 0 , 0 , 1 |]
@@ -189,6 +191,7 @@ pmodel AcrobotControlled {
 				local number : real = 1
 				local poseVec : vector ( real , 6 ) = [| 0.0 , 0.0 , - 0.5 , 0.0 , 0.0 , 0.0 |]
 				const H : vector ( real , 6 ) = (| 1 , 0 , 0 , 0 , 0 , 0 |)
+				const damping : real = 0.1
 				equation XJ == [| 1 , 0 , 0 , 0 , 0 , 0 ; 0 , cos ( theta ) , - sin ( theta ) , 0 , 0 , 0 ; 0 , sin ( theta ) , cos ( theta ) , 0 , 0 , 0 ; 0 , 0 , 0 , 1 , 0 , 0 ; 0 , 0 , 0 , 0 , cos ( theta ) , - sin ( theta ) ; 0 , 0 , 0 , 0 , sin ( theta ) , cos ( theta ) |]
 				equation _B_2 == B_2
 				equation _V_2 == V_2
@@ -220,7 +223,7 @@ pmodel AcrobotControlled {
 				pitch = 0.0
 				yaw = 0.0
 			}
-			relation B_2 == ElbowJoint . B_2 /\ V_2 == ElbowJoint . V_2 /\ alpha_2 == ElbowJoint . alpha_2 /\ theta [ 0 ] == ElbowJoint . theta /\ H_1 == ElbowJoint . H /\ X_J_1 == ElbowJoint . XJ
+			relation B_2 == ElbowJoint . B_2 /\ V_2 == ElbowJoint . V_2 /\ alpha_2 == ElbowJoint . alpha_2 /\ theta [ 0 ] == ElbowJoint . theta /\ H_1 == ElbowJoint . H /\ X_J_1 == ElbowJoint . XJ /\ damping_1 == ElbowJoint . damping
 		}
 		local sensor ElbowEncoder {
 			def {
@@ -241,7 +244,7 @@ pmodel AcrobotControlled {
 			}
 		}
         pose { x = 0.0 y = 0.0 z = -0.7 roll = 0.0 pitch = 0.0 yaw = 0.0 }
-    relation B_2 == Link1 . B_2 /\ V [ 1 ] == Link1 . V_2 /\ a [ 1 ] == Link1 . a_2 /\ b [ 1 ] == Link1 . b_2 /\ alpha [ 1 ] == Link1 . alpha_2 /\ submatrix ( M ) ( 6 , 6 , 6 , 6 ) == Link1 . M_2 /\ tau [ 1 ] == Link1 . tau_2 /\ L2_geom == geom_21 /\ submatrix ( H ) ( 1 , 6 , 1 , 6 ) == Link1 . H_2
+    relation B_2 == Link1 . B_2 /\ V [ 1 ] == Link1 . V_2 /\ a [ 1 ] == Link1 . a_2 /\ b [ 1 ] == Link1 . b_2 /\ alpha [ 1 ] == Link1 . alpha_2 /\ submatrix ( M ) ( 6 , 6 , 6 , 6 ) == Link1 . M_2 /\ tau [ 1 ] == Link1 . tau_2 /\ L2_geom == geom_21 /\ submatrix ( H ) ( 1 , 6 , 1 , 6 ) == Link1 . H_2 /\ tau_d [ 1 ] == ( Link1 . tau_d_2 ) [ 0 ]
 		relation_flexi B_2 == Link1 . B_2 /\ f_2 == Link1 . f_2 /\ theta_2 == Link1 . theta_2 /\ T_3_2 == Link1 . T_3_2 /\ phi_3_2 == Link1 . phi_3_2 /\ _V_3 == Link1 . _V_3 /\ H == Link1 . H_2 /\ X_J_2 == Link1 . X_J_2
 	}
 
@@ -273,6 +276,7 @@ pmodel AcrobotControlled {
 			InOut X_J_1 : matrix ( real , 6 , 6 )
 			InOut r_v1 : real = 1
 			InOut tau_1 : vector ( real , 1 )
+			InOut tau_d_1 : vector ( real , 1 )
 			local number : real = 1
 			local poseVec : vector ( real , 6 ) = [| 0.0 , 0.0 , - 2.2 , 0.0 , 0.0 , 0.0 |]
 			equation submatrix ( M_1 ) ( 0 , 0 , 3 , 3 ) == I_C_1 + m_1 * transpose ( skew ( c_1 ) ) * skew ( c_1 )
@@ -281,7 +285,7 @@ pmodel AcrobotControlled {
 			equation submatrix ( M_1 ) ( 3 , 3 , 3 , 3 ) == m_1 * identity ( 3 )
 			equation V_1 == adj ( phi_2_1 ) * _V_2 + adj ( H_1 ) * derivative ( theta_1 )
 			equation alpha_1 == adj ( phi_2_1 ) * _alpha_2 + adj ( H_1 ) * derivative ( derivative ( theta_1 ) ) + a_1
-			equation tau_1 == H_1 * f_1
+			equation tau_1 == H_1 * f_1 + tau_d_1
 			equation B_1 == _B_2 * T_2_1
 			equation f_1 == M_1 * alpha_1 + b_1
 			Constraint ( B_1 ) [ t == 0 ] == [| 1.000000 , 0.000000 , 0.000000 , 0.000000 ; 0.000000 , 1.000000 , 0.000000 , 0.000000 ; - 0.000000 , 0.000000 , 1.000000 , - 1.2 ; 0 , 0 , 0 , 1 |]
@@ -303,7 +307,7 @@ pmodel AcrobotControlled {
             pose { x = 0.0 y = 0.0 z = 0.0 roll = 0.0 pitch = 0.0 yaw = 0.0 }
         }
         pose { x = 0.0 y = 0.0 z = -2.2 roll = 0.0 pitch = 0.0 yaw = 0.0 }
-    relation B_1 == Link2 . B_1 /\ V [ 0 ] == Link2 . V_1 /\ a [ 0 ] == Link2 . a_1 /\ b [ 0 ] == Link2 . b_1 /\ alpha [ 0 ] == Link2 . alpha_1 /\ submatrix ( M ) ( 0 , 0 , 6 , 6 ) == Link2 . M_1 /\ tau [ 0 ] == Link2 . tau_1 /\ L1_geom == geom_11 /\ submatrix ( H ) ( 0 , 0 , 1 , 6 ) == Link2 . H_1
+    relation B_1 == Link2 . B_1 /\ V [ 0 ] == Link2 . V_1 /\ a [ 0 ] == Link2 . a_1 /\ b [ 0 ] == Link2 . b_1 /\ alpha [ 0 ] == Link2 . alpha_1 /\ submatrix ( M ) ( 0 , 0 , 6 , 6 ) == Link2 . M_1 /\ tau [ 0 ] == Link2 . tau_1 /\ L1_geom == geom_11 /\ submatrix ( H ) ( 0 , 0 , 1 , 6 ) == Link2 . H_1 /\ tau_d [ 0 ] == ( Link2 . tau_d_1 ) [ 0 ]
 		relation_flexi B_1 == Link2 . B_1 /\ f_1 == Link2 . f_1 /\ theta_1 == Link2 . theta_1 /\ T_2_1 == Link2 . T_2_1 /\ phi_2_1 == Link2 . phi_2_1 /\ _V_2 == Link2 . _V_2 /\ H == Link2 . H_1 /\ X_J_1 == Link2 . X_J_1
 	}
 	const n : int = 3
@@ -327,6 +331,10 @@ pmodel AcrobotControlled {
 	InOut M_mass : matrix ( real , 2 , 2 )
 	InOut H_1 : matrix ( real , 1 , 6 )
 	InOut H_2 : matrix ( real , 1 , 6 )
+	InOut damping : matrix ( real , 2 , 2 )
+	InOut tau_d : vector ( real , 2 )
+	InOut damping_1 : real
+	InOut damping_2 : real
 	InOut B_1 : matrix ( real , 4 , 4 )
 	InOut X_T_1 : matrix ( real , 6 , 6 )
 	InOut M_1 : matrix ( real , 6 , 6 )
@@ -365,9 +373,11 @@ pmodel AcrobotControlled {
 	equation V == adj ( phi ) * adj ( H ) * derivative ( theta )
 	equation alpha == adj ( phi ) * ( adj ( H ) * derivative ( derivative ( theta ) ) + a )
 	equation f == phi * ( M * alpha + b )
-	equation tau == M_mass * derivative ( derivative ( theta ) ) + C
+	equation tau == M_mass * derivative ( derivative ( theta ) ) + C + tau_d
 	equation M_mass == H * phi * M * adj ( phi ) * adj ( H )
 	equation C == H * phi * ( M * adj ( phi ) * a + b )
+	equation tau_d == damping * derivative ( theta )
+	equation damping == [| damping_1 , 0.0 ; 0.0 , damping_2 |]
 	equation B_1 == B_3 * T_3_2 * T_2_1
 	equation B_2 == B_3 * T_3_2
 	equation N == r_v1 + r_v2

@@ -44,6 +44,14 @@ class SKO_gen{
 			solution.constraints.add(constraint)
 		}
 	}
+
+	/** Adds a constraint unless the entry already has one for the same variable at the same time, as on a repeated resolution. */
+	static def void ensureConstraint(SolutionRef solution, String variable, String time, String constraint) {
+		val existing = Pattern.compile("^\\s*\\(\\s*" + Pattern.quote(variable) + "\\s*\\)\\s*\\[\\s*t\\s*==\\s*" + Pattern.quote(time) + "\\s*\\]\\s*==")
+		if (solution.constraints.findFirst[c | existing.matcher(c).find] === null) {
+			solution.constraints.add(constraint)
+		}
+	}
 	static class GeneralisedPosition_method1{
 		static def EList<SolutionRef> asReference(SolutionRef solution){
 		 // 1) TODO Check that solution valid iff constraints provided are given
@@ -634,6 +642,11 @@ class SKO_gen{
 		 solution_theta_dd.expression.type = "vector(real," + dof + ")"
 		 ensureNConstraint(solution_theta_dd, n)
 		 solution_theta_dd = DirectForwardDynamics.asReference(solution_theta_dd);
+		 // The forward dynamics subtracts the damping torque, so it is one of its inputs
+		 var input_tau_d = new Local()
+		 input_tau_d.name = "tau_d"
+		 input_tau_d.type = "vector(real," + dof + ")"
+		 solution_theta_dd.inputs.add(input_tau_d)
 		 solution_theta_dd.group = solution.group
 		 solution_theta_dd.order = 7
 		 solution_theta_dd.iterations = 1
@@ -1826,6 +1839,8 @@ static class DirectForwardDynamics{
 		solution.errors = new BasicEList<String>
 		solution.errors.add("0")
 		//4) Add inputs
+		// The damping torque stays an input when the entry already lists it
+		val dampingTorque = solution.inputs?.findFirst[name == "tau_d"]
 		solution.inputs = new BasicEList<Local>
 		
 		var i1 = new Local();
@@ -1847,6 +1862,7 @@ static class DirectForwardDynamics{
 		i4.name = "C";
 		i4.type = "vector(real," + N + ")";
 		solution.inputs.add(i4);
+		if (dampingTorque !== null) solution.inputs.add(dampingTorque)
 		
 		//5) add additional equations to initialise variables which are not part of the original formulation but are used by solution methods
 		solution.equations = new BasicEList<String>
@@ -2409,11 +2425,11 @@ static class ViscousDamping {
 		}
 		solution.inputs = new BasicEList<Local>()
 
-		// Add tau_d initial constraint
-		solution.constraints.add("(tau_d)[t == 0] == zeroVec(" + dof + ")")
+		// The damping torque is defined at all times, so it has no separate start value
+		ensureConstraint(solution, "tau_d", "t", "(tau_d)[t == t] == damping * d_theta")
 
 		// Add damping coefficient constraint
-		solution.constraints.add("(damping)[t == 0] == zeroMat(" + dof + "," + dof + ")")
+		ensureConstraint(solution, "damping", "0", "(damping)[t == 0] == zeroMat(" + dof + "," + dof + ")")
 
 		// Add damping coefficient input
 		var i1 = new Local()

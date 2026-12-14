@@ -127,7 +127,7 @@ SolutionRef {
 input Local { name damping type "matrix(real,2,2)" }
 input Local { name d_theta type "vector(real,2)" }
 constraint " (damping) [ t == 0] ==[|0.1,0.0; 0.0,0.1|]"
-constraint " (tau_d) [ t == 0] ==zeroVec(2)"
+constraint " (tau_d) [ t == t] ==damping*d_theta"
 }
 SolutionRef {
 	expression Local { name dd_theta type "vector(real,2)" }
@@ -141,7 +141,6 @@ input Local { name C type "vector(real,2)" }
 constraint " (n) [ t == 0] ==3"
 constraint " (M_inv) [ t == 0] ==zeroMat(2, 2)"
 constraint " (tau) [ t == 0] ==zeroVec(2)"
-constraint " (tau_d) [ t == 0] ==zeroVec(2)"
 constraint " (dd_theta) [ t == 0] ==zeroVec(2)"
 constraint " (C) [ t == 0] ==zeroVec(2)"
 }

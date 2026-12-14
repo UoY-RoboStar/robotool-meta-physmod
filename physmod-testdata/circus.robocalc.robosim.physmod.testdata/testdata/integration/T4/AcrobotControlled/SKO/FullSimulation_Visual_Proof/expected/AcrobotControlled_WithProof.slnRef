@@ -24,6 +24,10 @@ SolutionRef {
 	input Local { name M_mass type "matrix(real,2,2)" }
 	input Local { name H_1 type "matrix(real,1,6)" }
 	input Local { name H_2 type "matrix(real,1,6)" }
+	input Local { name damping type "matrix(real,2,2)" }
+	input Local { name tau_d type "vector(real,2)" }
+	input Local { name damping_1 type "real" }
+	input Local { name damping_2 type "real" }
 	input Local { name B_1 type "matrix(real,4,4)" }
 	input Local { name X_T_1 type "matrix(real,6,6)" }
 	input Local { name M_1 type "matrix(real,6,6)" }
@@ -64,9 +68,11 @@ SolutionRef {
 	constraint " (V) [ t == t ] ==adj ( phi )*adj ( H )*derivative(theta)"
 	constraint " (alpha) [ t == t ] ==adj ( phi )*( adj ( H ) * derivative ( derivative ( theta ) ) + a )"
 	constraint " (f) [ t == t ] ==phi*( M * alpha + b )"
-	constraint " (tau) [ t == t ] ==M_mass*derivative(derivative(theta))+C"
+	constraint " (tau) [ t == t ] ==M_mass*derivative(derivative(theta))+C+tau_d"
 	constraint " (M_mass) [ t == t ] ==H*phi*M*adj ( phi )*adj ( H )"
 	constraint " (C) [ t == t ] ==H*phi*( M * adj ( phi ) * a + b )"
+	constraint " (tau_d) [ t == t ] ==damping*derivative(theta)"
+	constraint " (damping) [ t == t ] ==[|damping_1,0.0; 0.0,damping_2|]"
 	constraint " (B_1) [ t == t ] ==B_3*T_3_2*T_2_1"
 	constraint " (B_2) [ t == t ] ==B_3*T_3_2"
 	constraint " (N) [ t == t ] ==r_v1+r_v2"
@@ -141,8 +147,8 @@ SolutionRef {
 	constraint " (H_2) [ t == 0] ==[| 1 , 0 , 0 , 0 , 0 , 0 |]"
 	constraint " (X_J_1) [ t == 0] ==[|1.0,0.0,0.0,0.0,0.0,0.0; 0.0,1.0,0.0,0.0,0.0,0.0; 0.0,0.0,1.0,0.0,0.0,0.0; 0.0,0.0,0.0,1.0,0.0,0.0; 0.0,0.0,0.0,0.0,1.0,0.0; 0.0,0.0,0.0,0.0,0.0,1.0|]"
 	constraint " (X_J_2) [ t == 0] ==[|1.0,0.0,0.0,0.0,0.0,0.0; 0.0,1.0,0.0,0.0,0.0,0.0; 0.0,0.0,1.0,0.0,0.0,0.0; 0.0,0.0,0.0,1.0,0.0,0.0; 0.0,0.0,0.0,0.0,1.0,0.0; 0.0,0.0,0.0,0.0,0.0,1.0|]"
-	constraint " (tau_d) [ t == 0] ==zeroVec(2)"
-	constraint " (damping) [ t == 0] ==zeroMat(2, 2)"
+	constraint " (tau_d) [ t == t] ==damping*d_theta"
+	constraint " (damping) [ t == 0] ==[|0.1,0.0; 0.0,0.1|]"
 	constraint " (d_theta) [ t == 0] ==[|0.02; 0.0|]"
 	constraint " (dt) [ t == 0] ==0.005"
 	constraint " (theta) [ t == 0] ==[|-0.1; 0.1|]"
@@ -394,8 +400,8 @@ SolutionRef {
 input Local { name damping type "matrix(real,2,2)" }
 input Local { name d_theta type "vector(real,2)" }
 input Local { name dt type "real" }
-constraint " (tau_d) [ t == 0] ==zeroVec(2)"
-constraint " (damping) [ t == 0] ==zeroMat(2, 2)"
+constraint " (tau_d) [ t == t] ==damping*d_theta"
+constraint " (damping) [ t == 0] ==[|0.1,0.0; 0.0,0.1|]"
 }
 SolutionRef {
 	expression Local { name dd_theta type "vector(real,2)" }
@@ -404,6 +410,7 @@ SolutionRef {
 input Local { name tau type "vector(real,2)" }
 input Local { name M_inv type "matrix(real,2,2)" }
 input Local { name C type "vector(real,2)" }
+input Local { name tau_d type "vector(real,2)" }
 constraint " (M_inv) [ t == 0] ==zeroMat(2, 2)"
 constraint " (tau) [ t == 0] ==zeroVec(2)"
 constraint " (dd_theta) [ t == 0] ==zeroVec(2)"

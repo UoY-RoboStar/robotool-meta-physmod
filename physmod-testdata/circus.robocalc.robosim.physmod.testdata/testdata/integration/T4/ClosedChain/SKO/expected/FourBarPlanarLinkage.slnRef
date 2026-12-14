@@ -218,7 +218,7 @@ SolutionRef {
 input Local { name damping type "matrix(real,3,3)" }
 input Local { name d_theta type "vector(real,3)" }
 input Local { name dt type "real" }
-constraint " (tau_d) [ t == 0] ==zeroVec(3)"
+constraint " (tau_d) [ t == t] ==damping*d_theta"
 constraint " (damping) [ t == 0] ==zeroMat(3, 3)"
 }
 SolutionRef {

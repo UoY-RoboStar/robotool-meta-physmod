@@ -28,6 +28,24 @@ joint Revolute_x{
   |]
 }
 
+// Revolute about x with viscous damping; each joint reference sets the damping constant
+joint Revolute_x_damped{
+  const H: vector(real,6) = (| 1,0,0, 0,0,0 |)
+  const damping: real
+  InOut theta: real
+  InOut XJ: matrix(real,6,6)
+
+  // R_x(theta) expanded, r = 0
+  equation XJ == [|
+    1, 0, 0,   0, 0, 0;
+    0, cos(theta), -sin(theta),   0, 0, 0;
+    0, sin(theta),  cos(theta),   0, 0, 0;
+    0, 0, 0,   1, 0, 0;
+    0, 0, 0,   0, cos(theta), -sin(theta);
+    0, 0, 0,   0, sin(theta),  cos(theta)
+  |]
+}
+
 joint Revolute_y{
   const H: vector(real,6) = (| 0,1,0, 0,0,0 |)
   InOut theta: real

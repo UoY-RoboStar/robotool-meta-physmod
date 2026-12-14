@@ -27,6 +27,10 @@ dataspace proof_solution_system =
     M_mass :: "real mat[2, 2]"
     H_1 :: "real mat[1, 6]"
     H_2 :: "real mat[1, 6]"
+    damping :: "real mat[2, 2]"
+    tau_d :: "real ^2"
+    damping_1 :: real
+    damping_2 :: real
     B_1 :: "real mat[4, 4]"
     X_T_1 :: "real mat[6, 6]"
     M_1 :: "real mat[6, 6]"
@@ -67,6 +71,7 @@ definition x_t_2_init where "x_t_2_init \<equiv> (X_T_2 = \<^bold>[[1,0,0,0,0,0]
 definition b_3_init where "b_3_init \<equiv> (B_3 = \<^bold>[[1.0,0.0,0.0,0.0], [0.0,1.0,0.0,0.0], [0.0,0.0,1.0,0.0], [0,0,0,1]\<^bold>])\<^sup>e"
 definition x_t_3_init where "x_t_3_init \<equiv> (X_T_3 = \<^bold>[[1,0,0,0,0,0], [0,1,0,0,0,0], [0,0,1,0,0,0], [0,0,0,1,0,0], [0,0,0,0,1,0], [0,0,0,0,0,1]\<^bold>])\<^sup>e"
 definition b_ctrl_init where "b_ctrl_init \<equiv> (B_ctrl = \<^bold>[[1.0], [0.0]\<^bold>])\<^sup>e"
+definition damping_init where "damping_init \<equiv> (damping = \<^bold>[[0.1,0.0], [0.0,0.1]\<^bold>])\<^sup>e"
 
 
 definition submatrix_phi_0_0_3_3_eq where "submatrix_phi_0_0_3_3_eq \<equiv> (\<^bold>[[phi$0$0,phi$0$1,phi$0$2],
@@ -115,9 +120,11 @@ definition x_j_eq where "x_j_eq \<equiv> (X_J = [X_J_1, X_J_2])\<^sup>e"
 definition v_eq where "v_eq \<equiv> (V = transpose phi ** transpose H *v theta')\<^sup>e"
 definition alpha_eq where "alpha_eq \<equiv> (alpha = transpose phi ** transpose H *v theta' + a)\<^sup>e"
 definition f_eq where "f_eq \<equiv> (f = phi ** M *v alpha + b)\<^sup>e"
-definition tau_dynamics_eq where "tau_dynamics_eq \<equiv> (tau = M_mass *v theta'' + C)\<^sup>e"
+definition tau_dynamics_eq where "tau_dynamics_eq \<equiv> (tau = M_mass *v theta'' + C + tau_d)\<^sup>e"
 definition m_mass_eq where "m_mass_eq \<equiv> (M_mass = H ** phi ** M ** transpose phi ** transpose H)\<^sup>e"
 definition c_eq where "c_eq \<equiv> (C = H *v (M ** transpose phi *v a + b))\<^sup>e"
+definition tau_d_eq where "tau_d_eq \<equiv> (tau_d = damping *v theta')\<^sup>e"
+definition damping_eq where "damping_eq \<equiv> (damping = \<^bold>[[damping_1,0.0], [0.0,damping_2]\<^bold>])\<^sup>e"
 definition b_1_eq where "b_1_eq \<equiv> (B_1 = B_3 ** T_3_2 ** T_2_1)\<^sup>e"
 definition b_2_eq where "b_2_eq \<equiv> (B_2 = B_3 ** T_3_2)\<^sup>e"
 definition n_eq where "n_eq \<equiv> (N = r_v1 + r_v2)\<^sup>e"
@@ -139,11 +146,11 @@ definition x_j_2_eq where "x_j_2_eq \<equiv> (X_J_2 = \<^bold>[[1,0,0,0,0,0],
 (* === END auto-generated === *)
 
 lemma two_eq_zero[simp]: "((2::2) = 0)" by simp
-(* Plant ODE: theta'' = M_mass_inv * (B_ctrl * u - C).
-   Derived from the generated equation tau_dynamics_eq (M_mass * theta'' + C = tau)
-   and tau_ctrl_eq (tau = B_ctrl * u), solved for theta''. *)
+(* Plant ODE: theta'' = M_mass_inv * (B_ctrl * u - C - damping * theta').
+   Derived from the generated equations tau_dynamics_eq (M_mass * theta'' + C + tau_d = tau),
+   tau_d_eq (tau_d = damping * theta') and tau_ctrl_eq (tau = B_ctrl * u), solved for theta''. *)
 definition Plant where
-  "Plant \<equiv> { theta` = theta', theta'` = M_mass_inv *v ((B_ctrl *v u) - C) }"
+  "Plant \<equiv> { theta` = theta', theta'` = M_mass_inv *v ((B_ctrl *v u) - C - damping *v theta') }"
 
 
 definition n_dof :: "(real ^'n::finite \<Longrightarrow> 'st) \<Rightarrow> nat" where
@@ -180,14 +187,16 @@ theorem acrobot_underactuation_degree:
 
 (* A_lin: 4x4 linearized state matrix for the second-order system
    x = [theta, theta']^T. Parameterised by the 2x2 stiffness matrix
-   K = M_mass_inv * (d(gravity)/d(theta)) evaluated at an equilibrium.
+   K = M_mass_inv * (d(gravity)/d(theta)) and the 2x2 velocity block
+   G = - M_mass_inv * damping, both evaluated at an equilibrium.
    Upper-right identity: theta' = d(theta)/dt.
-   Lower-left K block: linearized acceleration from position. *)
-definition A_lin :: "real mat[2,2] \<Rightarrow> real mat[4,4]" where
-  "A_lin K \<equiv> \<^bold>[[0,0,1,0],
+   Lower-left K block: linearized acceleration from position.
+   Lower-right G block: linearized acceleration from velocity (joint damping). *)
+definition A_lin :: "real mat[2,2] \<Rightarrow> real mat[2,2] \<Rightarrow> real mat[4,4]" where
+  "A_lin K G \<equiv> \<^bold>[[0,0,1,0],
     [0,0,0,1],
-    [K$0$0, K$0$1, 0, 0],
-    [K$1$0, K$1$1, 0, 0]\<^bold>]"
+    [K$0$0, K$0$1, G$0$0, G$0$1],
+    [K$1$0, K$1$1, G$1$0, G$1$1]\<^bold>]"
 
 (* B_lin: 4x1 linearized input matrix. Parameterised by L = M_mass_inv * B_ctrl.
    Zeros in rows 0-1: control does not directly affect position.
@@ -220,867 +229,25 @@ definition controllability_matrix_4x1 ::
 definition is_controllable :: "real mat[4,4] \<Rightarrow> real mat[4,1] \<Rightarrow> bool" where
   "is_controllable A B \<equiv> det (controllability_matrix_4x1 A B) \<noteq> 0"
 
-lemma det_block_diag_repeat_2x2:
-  fixes m00 m01 m10 m11 :: real
-  shows "det (\<^bold>[[m00,m01,0,0],
-    [m10,m11,0,0],
-    [0,0,m00,m01],
-    [0,0,m10,m11]\<^bold>] :: real mat[4,4]) = (m00 * m11 - m01 * m10)\<^sup>2"
+lemma four_eq_zero: "((4::4) = 0)" by simp
+
+lemma one_eq_zero1: "((1::1) = 0)"
 proof -
-  let ?A = "(\<^bold>[[m00,m01,0,0],
-    [m10,m11,0,0],
-    [0,0,m00,m01],
-    [0,0,m10,m11]\<^bold>] :: real mat[4,4])"
-  let ?U = "UNIV :: 4 set"
-  let ?PU = "{p. p permutes ?U}"
-  let ?t01 = "Transposition.transpose (0::4) (1::4)"
-  let ?t23 = "Transposition.transpose (2::4) (3::4)"
-  let ?S = "{id, ?t01, ?t23, ?t01 \<circ> ?t23}"
-  let ?pp = "\<lambda>p. of_int (sign p) * prod (\<lambda>i. ?A $ i $ p i) ?U"
-  have four_eq_zero: "((4::4) = 0)" by simp
-
-  have finU: "finite ?U" by simp
-  have finPU: "finite ?PU"
-    using finite_permutations[OF finU] .
-
-  have S_subset: "?S \<subseteq> ?PU"
-    by (simp add: permutes_compose permutes_swap_id)
-
-  have pp0: "\<forall>p\<in>?PU - ?S. ?pp p = 0"
-  proof
-    fix p
-    assume p_notS: "p \<in> ?PU - ?S"
-    then have pU: "p permutes ?U" by simp
-
-    have "prod (\<lambda>i. ?A $ i $ p i) ?U = 0"
-    proof (rule ccontr)
-      assume prod_ne0: "prod (\<lambda>i. ?A $ i $ p i) ?U \<noteq> 0"
-      from prod_ne0 finU have nz: "\<forall>i\<in>?U. ?A $ i $ p i \<noteq> 0"
-        using prod_zero_iff by blast
-
-      have nz0: "?A $ (0::4) $ p (0::4) \<noteq> 0"
-        using nz[rule_format, of "0::4"] by simp
-      have nz1: "?A $ (1::4) $ p (1::4) \<noteq> 0"
-        using nz[rule_format, of "1::4"] by simp
-      have nz2: "?A $ (2::4) $ p (2::4) \<noteq> 0"
-        using nz[rule_format, of "2::4"] by simp
-      have nz3: "?A $ (3::4) $ p (3::4) \<noteq> 0"
-        using nz[rule_format, of "3::4"] by simp
-
-      (* Rows 0,1 have zeros in columns 2,3 *)
-      have p0_ne2: "p (0::4) \<noteq> 2"
-      proof
-        assume h: "p (0::4) = 2"
-        from nz0 show False by (simp add: h)
-      qed
-      have p0_ne3: "p (0::4) \<noteq> 3"
-      proof
-        assume h: "p (0::4) = 3"
-        from nz0 show False by (simp add: h)
-      qed
-
-      have p1_ne2: "p (1::4) \<noteq> 2"
-      proof
-        assume h: "p (1::4) = 2"
-        from nz1 show False by (simp add: h)
-      qed
-      have p1_ne3: "p (1::4) \<noteq> 3"
-      proof
-        assume h: "p (1::4) = 3"
-        from nz1 show False by (simp add: h)
-      qed
-
-      have p0_in: "p (0::4) = 0 \<or> p (0::4) = 1"
-      proof -
-        have p0_cases:
-          "p (0::4) = 0 \<or> p (0::4) = 1 \<or> p (0::4) = 2 \<or> p (0::4) = 3"
-          using exhaust_4[of "p (0::4)"]
-        using four_eq_zero by argo
-        from p0_cases show ?thesis
-        proof (elim disjE)
-          assume h0: "p (0::4) = 0"
-          show ?thesis by (rule disjI1, fact h0)
-        next
-          assume h1: "p (0::4) = 1"
-          show ?thesis by (rule disjI2, fact h1)
-        next
-          assume h2: "p (0::4) = 2"
-          have False using p0_ne2 h2 by (rule notE)
-          thus ?thesis by (rule FalseE)
-        next
-          assume h3: "p (0::4) = 3"
-          have False using p0_ne3 h3 by (rule notE)
-          thus ?thesis by (rule FalseE)
-        qed
-      qed
-
-      have p1_in: "p (1::4) = 0 \<or> p (1::4) = 1"
-      proof -
-        have p1_cases:
-          "p (1::4) = 0 \<or> p (1::4) = 1 \<or> p (1::4) = 2 \<or> p (1::4) = 3"
-          using exhaust_4[of "p (1::4)"]
-        using four_eq_zero by presburger
-        from p1_cases show ?thesis
-        proof (elim disjE)
-          assume h0: "p (1::4) = 0"
-          show ?thesis by (rule disjI1, fact h0)
-        next
-          assume h1: "p (1::4) = 1"
-          show ?thesis by (rule disjI2, fact h1)
-        next
-          assume h2: "p (1::4) = 2"
-          have False using p1_ne2 h2 by (rule notE)
-          thus ?thesis by (rule FalseE)
-        next
-          assume h3: "p (1::4) = 3"
-          have False using p1_ne3 h3 by (rule notE)
-          thus ?thesis by (rule FalseE)
-        qed
-      qed
-
-      (* Rows 2,3 have zeros in columns 0,1 *)
-      have p2_ne0: "p (2::4) \<noteq> 0"
-      proof
-        assume h: "p (2::4) = 0"
-        from nz2 show False by (simp add: h)
-      qed
-      have p2_ne1: "p (2::4) \<noteq> 1"
-      proof
-        assume h: "p (2::4) = 1"
-        from nz2 show False by (simp add: h)
-      qed
-      have p3_ne0: "p (3::4) \<noteq> 0"
-      proof
-        assume h: "p (3::4) = 0"
-        from nz3 show False by (simp add: h)
-      qed
-      have p3_ne1: "p (3::4) \<noteq> 1"
-      proof
-        assume h: "p (3::4) = 1"
-        from nz3 show False by (simp add: h)
-      qed
-
-      have p2_in: "p (2::4) = 2 \<or> p (2::4) = 3"
-      proof -
-        have p2_cases:
-          "p (2::4) = 0 \<or> p (2::4) = 1 \<or> p (2::4) = 2 \<or> p (2::4) = 3"
-          using exhaust_4[of "p (2::4)"]
-        using four_eq_zero by argo
-        from p2_cases show ?thesis
-        proof (elim disjE)
-          assume h0: "p (2::4) = 0"
-          have False using p2_ne0 h0 by (rule notE)
-          thus ?thesis by (rule FalseE)
-        next
-          assume h1: "p (2::4) = 1"
-          have False using p2_ne1 h1 by (rule notE)
-          thus ?thesis by (rule FalseE)
-        next
-          assume h2: "p (2::4) = 2"
-          show ?thesis by (rule disjI1, fact h2)
-        next
-          assume h3: "p (2::4) = 3"
-          show ?thesis by (rule disjI2, fact h3)
-        qed
-      qed
-
-      have p3_in: "p (3::4) = 2 \<or> p (3::4) = 3"
-      proof -
-        have p3_cases:
-          "p (3::4) = 0 \<or> p (3::4) = 1 \<or> p (3::4) = 2 \<or> p (3::4) = 3"
-          using exhaust_4[of "p (3::4)"]
-        using four_eq_zero by presburger
-        from p3_cases show ?thesis
-        proof (elim disjE)
-          assume h0: "p (3::4) = 0"
-          have False using p3_ne0 h0 by (rule notE)
-          thus ?thesis by (rule FalseE)
-        next
-          assume h1: "p (3::4) = 1"
-          have False using p3_ne1 h1 by (rule notE)
-          thus ?thesis by (rule FalseE)
-        next
-          assume h2: "p (3::4) = 2"
-          show ?thesis by (rule disjI1, fact h2)
-        next
-          assume h3: "p (3::4) = 3"
-          show ?thesis by (rule disjI2, fact h3)
-        qed
-      qed
-
-      have inj: "inj_on p ?U"
-        using pU by (simp add: permutes_inj_on)
-
-      have p01_neq: "p (0::4) \<noteq> p (1::4)"
-      proof
-        assume h: "p (0::4) = p (1::4)"
-        have "0 = (1::4)"
-          using inj_onD[OF inj, of "0::4" "1::4"] h by simp
-        thus False by simp
-      qed
-
-      have p23_neq: "p (2::4) \<noteq> p (3::4)"
-      proof
-        assume h: "p (2::4) = p (3::4)"
-        have "2 = (3::4)"
-          using inj_onD[OF inj, of "2::4" "3::4"] h by simp
-        thus False by simp
-      qed
-
-      have p01_cases:
-        "(p (0::4) = 0 \<and> p (1::4) = 1) \<or> (p (0::4) = 1 \<and> p (1::4) = 0)"
-      proof -
-        from p0_in show ?thesis
-        proof (elim disjE)
-          assume p0_0: "p (0::4) = 0"
-          from p1_in show ?thesis
-          proof (elim disjE)
-            assume p1_0: "p (1::4) = 0"
-            have h: "p (0::4) = p (1::4)" using p0_0 p1_0 by simp
-            have False using p01_neq h by (rule notE)
-            thus ?thesis by (rule FalseE)
-          next
-            assume p1_1: "p (1::4) = 1"
-            show ?thesis by (rule disjI1, intro conjI, fact p0_0, fact p1_1)
-          qed
-        next
-          assume p0_1: "p (0::4) = 1"
-          from p1_in show ?thesis
-          proof (elim disjE)
-            assume p1_0: "p (1::4) = 0"
-            show ?thesis by (rule disjI2, intro conjI, fact p0_1, fact p1_0)
-          next
-            assume p1_1: "p (1::4) = 1"
-            have h: "p (0::4) = p (1::4)" using p0_1 p1_1 by simp
-            have False using p01_neq h by (rule notE)
-            thus ?thesis by (rule FalseE)
-          qed
-        qed
-      qed
-
-      have p23_cases:
-        "(p (2::4) = 2 \<and> p (3::4) = 3) \<or> (p (2::4) = 3 \<and> p (3::4) = 2)"
-      proof -
-        from p2_in show ?thesis
-        proof (elim disjE)
-          assume p2_2: "p (2::4) = 2"
-          from p3_in show ?thesis
-          proof (elim disjE)
-            assume p3_2: "p (3::4) = 2"
-            have h: "p (2::4) = p (3::4)" using p2_2 p3_2 by simp
-            have False using p23_neq h by (rule notE)
-            thus ?thesis by (rule FalseE)
-          next
-            assume p3_3: "p (3::4) = 3"
-            show ?thesis by (rule disjI1, intro conjI, fact p2_2, fact p3_3)
-          qed
-        next
-          assume p2_3: "p (2::4) = 3"
-          from p3_in show ?thesis
-          proof (elim disjE)
-            assume p3_2: "p (3::4) = 2"
-            show ?thesis by (rule disjI2, intro conjI, fact p2_3, fact p3_2)
-          next
-            assume p3_3: "p (3::4) = 3"
-            have h: "p (2::4) = p (3::4)" using p2_3 p3_3 by simp
-            have False using p23_neq h by (rule notE)
-            thus ?thesis by (rule FalseE)
-          qed
-        qed
-      qed
-
-      have p_inS: "p \<in> ?S"
-      proof -
-        from p01_cases show ?thesis
-        proof (elim disjE)
-          assume a01: "p (0::4) = 0 \<and> p (1::4) = 1"
-          then have p0: "p (0::4) = 0" and p1: "p (1::4) = 1" by simp_all
-          from p23_cases show ?thesis
-          proof (elim disjE)
-          assume a23: "p (2::4) = 2 \<and> p (3::4) = 3"
-          then have p2: "p (2::4) = 2" and p3: "p (3::4) = 3" by simp_all
-            have pid: "p = id"
-            proof (rule ext)
-              fix x :: 4
-              have xc: "x = 0 \<or> x = 1 \<or> x = 2 \<or> x = 3"
-                using exhaust_4[of x]
-              using four_eq_zero by blast
-              from xc show "p x = id x"
-              proof (elim disjE)
-                assume x0: "x = 0"
-                show ?thesis
-                by (simp add: p0 x0)
-              next
-                assume x1: "x = 1"
-                show ?thesis by (simp add: p1 x1)
-              next
-                assume x2: "x = 2"
-                show ?thesis by (simp add: p2 x2)
-              next
-                assume x3: "x = 3"
-                show ?thesis by (simp add: p3 x3)
-              qed
-            qed
-            thus ?thesis by simp
-          next
-            assume a23: "p (2::4) = 3 \<and> p (3::4) = 2"
-            then have p2: "p (2::4) = 3" and p3: "p (3::4) = 2" by simp_all
-            have pt23: "p = ?t23"
-            proof (rule ext)
-              fix x :: 4
-              have xc: "x = 0 \<or> x = 1 \<or> x = 2 \<or> x = 3"
-                using exhaust_4[of x] 
-              using four_eq_zero by blast
-              from xc show "p x = ?t23 x"
-              proof (elim disjE)
-                assume x0: "x = 0"
-                show ?thesis 
-                by (simp add: p0 x0)
-              next
-                assume x1: "x = 1"
-                show ?thesis by (simp add: p1 x1)
-              next
-                assume x2: "x = 2"
-                show ?thesis by (simp add: p2 x2)
-              next
-                assume x3: "x = 3"
-                show ?thesis by (simp add: p3 x3)
-              qed
-            qed
-            thus ?thesis by simp
-          qed
-        next
-          assume a01: "p (0::4) = 1 \<and> p (1::4) = 0"
-          then have p0: "p (0::4) = 1" and p1: "p (1::4) = 0" by simp_all
-          from p23_cases show ?thesis
-          proof (elim disjE)
-            assume a23: "p (2::4) = 2 \<and> p (3::4) = 3"
-            then have p2: "p (2::4) = 2" and p3: "p (3::4) = 3" by simp_all
-            have pt01: "p = ?t01"
-            proof (rule ext)
-              fix x :: 4
-              have xc: "x = 0 \<or> x = 1 \<or> x = 2 \<or> x = 3"
-                using exhaust_4[of x]
-              using four_eq_zero by blast
-              from xc show "p x = ?t01 x"
-              proof (elim disjE)
-                assume x0: "x = 0"
-                show ?thesis by (simp add: p0 x0)
-              next
-                assume x1: "x = 1"
-                show ?thesis by (simp add: p1 x1)
-              next
-                assume x2: "x = 2"
-                show ?thesis by (simp add: p2 x2)
-              next
-                assume x3: "x = 3"
-                show ?thesis by (simp add: p3 x3)
-              qed
-            qed
-            thus ?thesis by simp
-          next
-            assume a23: "p (2::4) = 3 \<and> p (3::4) = 2"
-            then have p2: "p (2::4) = 3" and p3: "p (3::4) = 2" by simp_all
-            have pt0123: "p = ?t01 \<circ> ?t23"
-            proof (rule ext)
-              fix x :: 4
-              have xc: "x = 0 \<or> x = 1 \<or> x = 2 \<or> x = 3"
-                using exhaust_4[of x]
-              using four_eq_zero by blast
-              from xc show "p x = (?t01 \<circ> ?t23) x"
-              proof (elim disjE)
-                assume x0: "x = 0"
-                show ?thesis
-                  by (simp add: p0 x0)
-              next
-                assume x1: "x = 1"
-                show ?thesis
-                  by (simp add: p1 x1)
-              next
-                assume x2: "x = 2"
-                show ?thesis
-                  by (simp add: p2 x2) 
-              next
-                assume x3: "x = 3"
-                show ?thesis
-                  by (simp add: p3 x3)
-              qed
-            qed
-            thus ?thesis by simp
-          qed
-        qed
-      qed
-
-      from p_notS p_inS show False by simp
-    qed
-
-    thus "?pp p = 0" by simp
-  qed
-
-
-  have det_eq_S: "det ?A = (\<Sum>p\<in>?S. ?pp p)"
-  proof -
-    have det_eq_perm: "det ?A = (\<Sum>p | p permutes ?U. ?pp p)"
-      unfolding det_def by simp
-    have perm_eq_pu: "(\<Sum>p | p permutes ?U. ?pp p) = (\<Sum>p\<in>?PU. ?pp p)"
-      by simp
-
-    have finS: "finite ?S" by simp
-    have finDiff: "finite (?PU - ?S)" using finPU by simp
-    have disj: "?S \<inter> (?PU - ?S) = {}"
-      by blast
-    have PU_split: "?PU = ?S \<union> (?PU - ?S)"
-      using S_subset by blast
-
-    have sumDiff0: "(\<Sum>p\<in>?PU - ?S. ?pp p) = 0"
-    proof -
-      have sum0: "(\<Sum>p\<in>?PU - ?S. ?pp p) = (\<Sum>p\<in>?PU - ?S. 0)"
-      proof (rule sum.cong)
-        show "?PU - ?S = ?PU - ?S" by simp
-        fix p
-        assume hp: "p \<in> ?PU - ?S"
-        thus "?pp p = 0" using pp0 by blast
-      qed
-      have sum1: "(\<Sum>p\<in>?PU - ?S. 0) = 0"
-        by simp
-      from sum0 sum1 show ?thesis by simp
-    qed
-
-    have pu_eq_s: "(\<Sum>p\<in>?PU. ?pp p) = (\<Sum>p\<in>?S. ?pp p)"
-    proof -
-      have step1:
-        "(\<Sum>p\<in>?PU. ?pp p) = (\<Sum>p\<in>?S \<union> (?PU - ?S). ?pp p)"
-      using PU_split by presburger
-      have step2:
-        "(\<Sum>p\<in>?S \<union> (?PU - ?S). ?pp p) =
-          (\<Sum>p\<in>?S. ?pp p) + (\<Sum>p\<in>?PU - ?S. ?pp p)"
-        by (rule sum.union_disjoint[OF finS finDiff disj])
-      have step3:
-        "(\<Sum>p\<in>?S. ?pp p) + (\<Sum>p\<in>?PU - ?S. ?pp p) =
-          (\<Sum>p\<in>?S. ?pp p)"
-      using sumDiff0 by linarith
-      from step1 step2 step3 show ?thesis by simp
-    qed
-
-    from det_eq_perm perm_eq_pu pu_eq_s show ?thesis by simp
-  qed
-
-  have sum_eq: "(\<Sum>p\<in>?S. ?pp p) = (m00 * m11 - m01 * m10)\<^sup>2"
-proof -
-  let ?t0123 = "?t01 \<circ> ?t23"
-  have id_ne_t01: "id \<noteq> ?t01"
-  proof
-    assume h: "id = ?t01"
-    from h have "id (0::4) = ?t01 (0::4)" by simp
-    thus False by (simp add: Transposition.transpose_def)
-  qed
-  have id_ne_t23: "id \<noteq> ?t23"
-  proof
-    assume h: "id = ?t23"
-    from h have "id (2::4) = ?t23 (2::4)" by simp
-    thus False by (simp add: Transposition.transpose_def)
-  qed
-  have id_ne_t0123: "id \<noteq> ?t0123"
-  proof
-    assume h: "id = ?t0123"
-    from h have "id (0::4) = ?t0123 (0::4)" by simp
-    thus False by (simp add: Transposition.transpose_def)
-  qed
-
-  have t01_ne_t23: "?t01 \<noteq> ?t23"
-  proof
-    assume h: "?t01 = ?t23"
-    from h have "?t01 (0::4) = ?t23 (0::4)" by simp
-    thus False by (simp add: Transposition.transpose_def)
-  qed
-  have t01_ne_t0123: "?t01 \<noteq> ?t0123"
-  proof
-    assume h: "?t01 = ?t0123"
-    from h have "?t01 (2::4) = ?t0123 (2::4)" by simp
-    thus False by (simp add: Transposition.transpose_def)
-  qed
-  have t23_ne_t0123: "?t23 \<noteq> ?t0123"
-  proof
-    assume h: "?t23 = ?t0123"
-    from h have "?t23 (0::4) = ?t0123 (0::4)" by simp
-    thus False by (simp add: Transposition.transpose_def)
-  qed
-
-  have sumS:
-    "(\<Sum>p\<in>?S. ?pp p) = ?pp id + ?pp ?t01 + ?pp ?t23 + ?pp ?t0123"
-  proof -
-    have S_def: "?S = insert id (insert ?t01 (insert ?t23 { ?t0123 }))"
-      by simp
-    have id_notin: "id \<notin> insert ?t01 (insert ?t23 { ?t0123 })"
-      by (simp add: id_ne_t01 id_ne_t23 id_ne_t0123)
-    have t01_notin: "?t01 \<notin> insert ?t23 { ?t0123 }"
-      by (simp add: t01_ne_t23 t01_ne_t0123)
-    have t23_notin: "?t23 \<notin> { ?t0123 }"
-      by (simp add: t23_ne_t0123)
-
-    have sum0:
-      "(\<Sum>p\<in>?S. ?pp p) =
-        ?pp id + (\<Sum>p\<in>insert ?t01 (insert ?t23 { ?t0123 }). ?pp p)"
-    by (meson finite id_notin sum.insert)
-    have sum1:
-      "(\<Sum>p\<in>insert ?t01 (insert ?t23 { ?t0123 }). ?pp p) =
-        ?pp ?t01 + (\<Sum>p\<in>insert ?t23 { ?t0123 }. ?pp p)"
-    by (meson finite sum.insert t01_notin)
-    have sum2:
-      "(\<Sum>p\<in>insert ?t23 { ?t0123 }. ?pp p) =
-        ?pp ?t23 + (\<Sum>p\<in>{ ?t0123 }. ?pp p)"
-        by (meson finite sum.insert t23_notin)
-
-    have sum3: "(\<Sum>p\<in>{ ?t0123 }. ?pp p) = ?pp ?t0123"
-      by simp
-
-    from sum0 sum1 sum2 sum3 show ?thesis by simp
-  qed
-  have pp_id: "?pp id = (m00*m11) * (m00*m11)"
-    apply (simp only: UNIV_4 four_eq_zero sign_id)
-    apply simp
-    done
-
-  have pp_t01: "?pp ?t01 = - (m01*m10*m00*m11)"
-    by (simp only: UNIV_4 four_eq_zero sign_swap_id Transposition.transpose_def)
-        simp
-  have pp_t23: "?pp ?t23 = - (m00*m11*m01*m10)"
-    by (simp only: UNIV_4 four_eq_zero sign_swap_id Transposition.transpose_def)
-        simp
-  have pp_t0123: "?pp ?t0123 = (m01*m10) * (m01*m10)"
-    apply (simp only: UNIV_4 four_eq_zero sign_compose sign_swap_id sign_id)
-    unfolding sign_def apply simp
-    apply (subst evenperm_comp)
-      apply (simp_all add: permutation_swap_id evenperm_swap)
-    done
-  have poly:
-    "(\<Sum>p\<in>?S. ?pp p) =
-       (m00*m11) * (m00*m11)
-     - (m01*m10*m00*m11)
-     - (m00*m11*m01*m10)
-     + (m01*m10) * (m01*m10)"
-  proof -
-    have poly0:
-      "(\<Sum>p\<in>?S. ?pp p) = ?pp id + ?pp ?t01 + ?pp ?t23 + ?pp ?t0123"
-      by (rule sumS)
-    have poly1:
-      "?pp id + ?pp ?t01 + ?pp ?t23 + ?pp ?t0123 =
-        (m00*m11) * (m00*m11)
-      - (m01*m10*m00*m11)
-      - (m00*m11*m01*m10)
-      + (m01*m10) * (m01*m10)"
-      by (subst pp_id, subst pp_t01, subst pp_t23, subst pp_t0123, ring)
-    from poly0 poly1 show ?thesis by simp
-  qed
-
-  (* Now it's pure algebra: let the ring procedure finish it. *)
-  show ?thesis
-    using poly
-    by (simp add: power2_eq_square; ring)
-qed
-  show ?thesis
-    using det_eq_S sum_eq by simp
+  have "(0::1) \<in> (UNIV :: 1 set)" by simp
+  then have "(0::1) \<in> ({1} :: 1 set)" by simp
+  then have "(0::1) = (1::1)" by simp
+  then show ?thesis by (rule sym)
 qed
 
-
-lemma det_controllability_matrix_second_order:
-  fixes K :: "real mat[2,2]" and L :: "real mat[2,1]"
-  shows "det (controllability_matrix_4x1 (A_lin K) (B_lin L)) =
-    - (det (\<^bold>[[L$0$0, (K ** L)$0$0],
-      [L$1$0, (K ** L)$1$0]\<^bold>] :: real mat[2,2]))\<^sup>2"
-proof -
-  let ?l1 = "L$0$0"
-  let ?l2 = "L$1$0"
-  let ?s1 = "(K ** L)$0$0"
-  let ?s2 = "(K ** L)$1$0"
-  have four_eq_zero: "((4::4) = 0)" by simp
-  have one_eq_zero1: "((1::1) = 0)"
-  proof -
-    have "(0::1) \<in> (UNIV :: 1 set)" by simp
-    then have "(0::1) \<in> ({1} :: 1 set)" by simp
-    then have "(0::1) = (1::1)" by simp
-    then show ?thesis by (rule sym)
-  qed
-
-  have AB:
-    "A_lin K ** B_lin L =
-      (\<^bold>[[?l1],
-        [?l2],
-        [0],
-        [0]\<^bold>] :: real mat[4,1])"
-  proof -
-    show ?thesis
-      apply (vector matrix_matrix_mult_def A_lin_def B_lin_def sum_4)
-      apply (intro allI)
-      subgoal for i
-        using exhaust_4[of i]
-        by (elim disjE; simp add: matrix_matrix_mult_def A_lin_def B_lin_def sum_4 four_eq_zero one_eq_zero1)
-      done
-  qed
-
-  have s1_alt: "?s1 = K$0$0 * ?l1 + K$0$1 * ?l2"
-    by (simp add: matrix_matrix_mult_def sum_2 algebra_simps)
-  have s2_alt: "?s2 = K$1$0 * ?l1 + K$1$1 * ?l2"
-    by (simp add: matrix_matrix_mult_def sum_2 algebra_simps)
-
-  have A2B:
-    "A_lin K ** (A_lin K ** B_lin L) =
-      (\<^bold>[[0],
-        [0],
-        [?s1],
-        [?s2]\<^bold>] :: real mat[4,1])"
-  proof -
-    show ?thesis
-      apply (vector AB matrix_matrix_mult_def A_lin_def sum_4)
-      apply (intro allI)
-      subgoal for i
-        using exhaust_4[of i]
-        by (elim disjE; simp add:
-          AB B_lin_def matrix_matrix_mult_def A_lin_def sum_4 sum_2 algebra_simps
-          four_eq_zero one_eq_zero1)
-      done
-  qed
-
-  have A3B:
-    "A_lin K ** (A_lin K ** (A_lin K ** B_lin L)) =
-      (\<^bold>[[?s1],
-        [?s2],
-        [0],
-        [0]\<^bold>] :: real mat[4,1])"
-  proof -
-    have "A_lin K ** (A_lin K ** (A_lin K ** B_lin L)) =
-      A_lin K ** (\<^bold>[[0],
-        [0],
-        [?s1],
-        [?s2]\<^bold>] :: real mat[4,1])"
-      by (simp add: A2B)
-    also have "\<dots> =
-      (\<^bold>[[?s1],
-        [?s2],
-        [0],
-        [0]\<^bold>] :: real mat[4,1])"
-      apply (vector matrix_matrix_mult_def A_lin_def sum_4)
-      apply (intro allI)
-      subgoal for i
-        using exhaust_4[of i]
-        by (elim disjE; simp add: matrix_matrix_mult_def A_lin_def sum_4 four_eq_zero one_eq_zero1)
-      done
-    finally show ?thesis .
-  qed
-
-  have A2B_from_AB:
-    "A_lin K ** (\<^bold>[[?l1],
-      [?l2],
-      [0],
-      [0]\<^bold>] :: real mat[4,1]) =
-      (\<^bold>[[0],
-        [0],
-        [?s1],
-        [?s2]\<^bold>] :: real mat[4,1])"
-  proof -
-    have "A_lin K ** (\<^bold>[[?l1], [?l2], [0], [0]\<^bold>] :: real mat[4,1]) =
-      A_lin K ** (A_lin K ** B_lin L)"
-      by (simp add: AB[symmetric])
-    also have "\<dots> =
-      (\<^bold>[[0],
-        [0],
-        [?s1],
-        [?s2]\<^bold>] :: real mat[4,1])"
-      by (simp add: A2B)
-    finally show ?thesis .
-  qed
-
-  have A3B_from_AB:
-    "A_lin K ** (A_lin K ** (\<^bold>[[?l1],
-      [?l2],
-      [0],
-      [0]\<^bold>] :: real mat[4,1])) =
-      (\<^bold>[[?s1],
-        [?s2],
-        [0],
-        [0]\<^bold>] :: real mat[4,1])"
-  proof -
-    have "A_lin K ** (A_lin K ** (\<^bold>[[?l1], [?l2], [0], [0]\<^bold>] :: real mat[4,1])) =
-      A_lin K ** (A_lin K ** (A_lin K ** B_lin L))"
-      by (simp add: AB[symmetric])
-    also have "\<dots> =
-      (\<^bold>[[?s1],
-        [?s2],
-        [0],
-        [0]\<^bold>] :: real mat[4,1])"
-      by (simp add: A3B)
-    finally show ?thesis .
-  qed
-
-  have A3B_from_A2B:
-    "A_lin K ** (\<^bold>[[0],
-      [0],
-      [?s1],
-      [?s2]\<^bold>] :: real mat[4,1]) =
-      (\<^bold>[[?s1],
-        [?s2],
-        [0],
-        [0]\<^bold>] :: real mat[4,1])"
-  proof -
-    have "A_lin K ** (\<^bold>[[0], [0], [?s1], [?s2]\<^bold>] :: real mat[4,1]) =
-      A_lin K ** (A_lin K ** (A_lin K ** B_lin L))"
-      by (simp add: A2B[symmetric])
-    also have "\<dots> =
-      (\<^bold>[[?s1],
-        [?s2],
-        [0],
-        [0]\<^bold>] :: real mat[4,1])"
-      by (simp add: A3B)
-    finally show ?thesis .
-  qed
-
-  have B0: "B_lin L$0$0 = 0"
-    by (simp add: B_lin_def four_eq_zero one_eq_zero1)
-  have B1: "B_lin L$1$0 = 0"
-    by (simp add: B_lin_def four_eq_zero one_eq_zero1)
-  have B2: "B_lin L$2$0 = ?l1"
-    by (simp add: B_lin_def four_eq_zero one_eq_zero1)
-  have B3: "B_lin L$3$0 = ?l2"
-    by (simp add: B_lin_def four_eq_zero one_eq_zero1)
-
-  have ctrl_form:
-    "controllability_matrix_4x1 (A_lin K) (B_lin L) =
-      (\<^bold>[[0, ?l1, 0, ?s1],
-        [0, ?l2, 0, ?s2],
-        [?l1, 0, ?s1, 0],
-        [?l2, 0, ?s2, 0]\<^bold>] :: real mat[4,4])"
-  proof -
-    show ?thesis
-      by (simp add:
-        controllability_matrix_4x1_def Let_def AB A2B_from_AB A3B_from_A2B B0 B1 B2 B3)
-  qed
-
-  let ?C = "(\<^bold>[[0, ?l1, 0, ?s1],
-    [0, ?l2, 0, ?s2],
-    [?l1, 0, ?s1, 0],
-    [?l2, 0, ?s2, 0]\<^bold>] :: real mat[4,4])"
-
-  let ?p = "Transposition.transpose (0::4) (2::4) \<circ>
-            (Transposition.transpose (0::4) (3::4) \<circ>
-             Transposition.transpose (0::4) (1::4))"
-
-  have p_perm: "?p permutes (UNIV :: 4 set)"
-    by (intro permutes_compose permutes_swap_id; simp)
-
-  have p_sign: "sign ?p = -1"
-  proof -
-    let ?t02 = "Transposition.transpose (0::4) (2::4)"
-    let ?t03 = "Transposition.transpose (0::4) (3::4)"
-    let ?t01 = "Transposition.transpose (0::4) (1::4)"
-
-    have perm02: "permutation ?t02"
-    proof (rule permutes_imp_permutation[of "UNIV :: 4 set"])
-      show "finite (UNIV :: 4 set)" by simp
-      show "?t02 permutes (UNIV :: 4 set)"
-        by (intro permutes_swap_id; simp)
-    qed
-    have perm03: "permutation ?t03"
-    proof (rule permutes_imp_permutation[of "UNIV :: 4 set"])
-      show "finite (UNIV :: 4 set)" by simp
-      show "?t03 permutes (UNIV :: 4 set)"
-        by (intro permutes_swap_id; simp)
-    qed
-    have perm01: "permutation ?t01"
-    proof (rule permutes_imp_permutation[of "UNIV :: 4 set"])
-      show "finite (UNIV :: 4 set)" by simp
-      show "?t01 permutes (UNIV :: 4 set)"
-        by (intro permutes_swap_id; simp)
-    qed
-    have perm0301: "permutation (?t03 \<circ> ?t01)"
-      by (rule permutation_compose[OF perm03 perm01])
-
-	    have sign_p: "sign ?p = sign ?t02 * (sign ?t03 * sign ?t01)"
-	    proof -
-	      have s1: "sign ?p = sign ?t02 * sign (?t03 \<circ> ?t01)"
-	        by (rule sign_compose[OF perm02 perm0301])
-	      have s2: "sign (?t03 \<circ> ?t01) = sign ?t03 * sign ?t01"
-	        by (rule sign_compose[OF perm03 perm01])
-	      from s1 show ?thesis
-	        by (simp add: s2 algebra_simps)
-	    qed
-    show ?thesis
-      using sign_p by (simp add: sign_swap_id algebra_simps)
-  qed
-
-  have det_perm: "det (\<chi> i j. ?C$i$?p j :: real^4^4) = of_int (sign ?p) * det ?C"
-    using det_permute_columns[OF p_perm, of ?C] by simp
-
-  have permuted_is_block_diag:
-    "(\<chi> i j. ?C$i$?p j :: real^4^4) =
-      (\<^bold>[[?l1, ?s1, 0, 0],
-        [?l2, ?s2, 0, 0],
-        [0, 0, ?l1, ?s1],
-        [0, 0, ?l2, ?s2]\<^bold>] :: real mat[4,4])"
-   (* by (vector fun_eq_iff UNIV_4 Transposition.transpose_def)*)
-sorry
-  have det_C:
-    "det ?C =
-      - (det (\<^bold>[[?l1, ?s1],
-        [?l2, ?s2]\<^bold>] :: real mat[2,2]))\<^sup>2"
-  proof -
-    have detC: "det ?C = - det (\<chi> i j. ?C$i$?p j :: real^4^4)"
-      by (subst det_perm, simp add: p_sign)
-    have det2: "det (\<^bold>[[?l1, ?s1],
-      [?l2, ?s2]\<^bold>] :: real mat[2,2]) = ?l1 * ?s2 - ?s1 * ?l2"
-      by (simp add: det_2 algebra_simps)
-
-    have "det ?C = - det (\<chi> i j. ?C$i$?p j :: real^4^4)"
-      by (fact detC)
-    also have "\<dots> =
-      - det (\<^bold>[[?l1, ?s1, 0, 0],
-        [?l2, ?s2, 0, 0],
-        [0, 0, ?l1, ?s1],
-        [0, 0, ?l2, ?s2]\<^bold>] :: real mat[4,4])"
-      by (subst permuted_is_block_diag, simp)
-    also have "\<dots> =
-      - (?l1 * ?s2 - ?s1 * ?l2)\<^sup>2"
-      by (simp add: det_block_diag_repeat_2x2)
-    also have "\<dots> =
-      - (det (\<^bold>[[?l1, ?s1],
-        [?l2, ?s2]\<^bold>] :: real mat[2,2]))\<^sup>2"
-      by (subst det2, simp)
-    finally show ?thesis .
-  qed
-  show ?thesis
-    by (simp add: ctrl_form det_C)
-qed
-
-lemma is_controllable_second_order_iff:
-  fixes K :: "real mat[2,2]" and L :: "real mat[2,1]"
-  shows "is_controllable (A_lin K) (B_lin L) \<longleftrightarrow>
-    det (\<^bold>[[L$0$0, (K ** L)$0$0],
-      [L$1$0, (K ** L)$1$0]\<^bold>] :: real mat[2,2]) \<noteq> 0"
-  unfolding is_controllable_def
-  by (simp add: det_controllability_matrix_second_order)
-
-
-
-(* kalman2: reduced 2x2 Kalman matrix [L | K*L] for second-order systems.
-   The 4x4 controllability check reduces to det(kalman2) != 0 because
-   the A_lin/B_lin structure causes the 4x4 determinant to factor as
-   -(det(kalman2))^2 (proved in det_controllability_matrix_second_order). *)
-definition kalman2 :: "real mat[2,2] \<Rightarrow> real mat[2,1] \<Rightarrow> real mat[2,2]" where
-  "kalman2 K L \<equiv> \<^bold>[[L$0$0, (K ** L)$0$0],
-    [L$1$0, (K ** L)$1$0]\<^bold>]"
-
-lemma is_controllable_second_order_iff_kalman2:
-  fixes K :: "real mat[2,2]" and L :: "real mat[2,1]"
-  shows "is_controllable (A_lin K) (B_lin L) \<longleftrightarrow> det (kalman2 K L) \<noteq> 0"
-  unfolding kalman2_def
-  by (simp only: is_controllable_second_order_iff)
 end
 
 
 (* Equilibrium configurations of the acrobot (joint angles).
+   The generated coordinates are ordered tip to base: theta$0 is the elbow, theta$1 the shoulder.
    Upward: shoulder at pi (link 1 pointing up), elbow at 0 (link 2 aligned).
    Downward: both joints at 0 (both links hanging down). *)
 definition upward_equilibrium :: "real ^2" where
-  "upward_equilibrium \<equiv> \<chi> i. if i = 0 then pi else 0"
+  "upward_equilibrium \<equiv> \<chi> i. if i = 1 then pi else 0"
 
 definition downward_equilibrium :: "real ^2" where
   "downward_equilibrium \<equiv> \<chi> i. 0"
@@ -1135,123 +302,129 @@ proof -
         numeral_nat(7) times_divide_eq_right two_eq_zero)
 qed
 
-lemma L_upright_00: "L_upright$0$0 = 2000/333"
-  unfolding L_upright_def by simp
+(* damping_upright: the damping matrix of the generated model (damping_init),
+   0.1 on each joint, as a pure value outside the dataspace. *)
+definition damping_upright :: "real mat[2,2]" where
+  "damping_upright \<equiv> \<^bold>[[1/10, 0],
+    [0, 1/10]\<^bold>]"
 
-lemma L_upright_10: "L_upright$1$0 = -1000/333"
-  unfolding L_upright_def by simp
+lemma damping_of_generated_model:
+  assumes "damping_init s"
+  shows "damping<s> = damping_upright"
+  using assms unfolding damping_init_def damping_upright_def by simp
 
-lemma K_upright_L_upright_00:
-  shows "(K_upright ** L_upright)$0$0 = 2725000/12321"
-proof -
-  have two_eq_zero: "((2::2) = 0)" by simp
-  show ?thesis
-    unfolding K_upright_def L_upright_def
-    by (simp add: matrix_matrix_mult_def sum_2 two_eq_zero algebra_simps)
-qed
+(* G_upright: velocity block of the linearised system at the upright equilibrium,
+   - M_mass_inv_upright ** damping_upright. *)
+definition G_upright :: "real mat[2,2]" where
+  "G_upright \<equiv> \<^bold>[[- (200/333), 100/333],
+    [100/333, - (133300/776889)]\<^bold>]"
 
-lemma K_upright_L_upright_10:
-  shows "(K_upright ** L_upright)$1$0 = -3269455000/28744893"
-proof -
-  have two_eq_zero: "((2::2) = 0)" by simp
-  show ?thesis
-    unfolding K_upright_def L_upright_def
-    by (simp add: matrix_matrix_mult_def sum_2 two_eq_zero algebra_simps)
-qed
+lemma G_upright_product: "- (M_mass_inv_upright ** damping_upright) = G_upright"
+  unfolding G_upright_def
+  apply (vector matrix_matrix_mult_def M_mass_inv_upright_def damping_upright_def sum_2)
+  apply (intro allI)
+  subgoal for i j
+    using exhaust_2[of i] exhaust_2[of j]
+    by (elim disjE; simp add: M_mass_inv_upright_def damping_upright_def matrix_matrix_mult_def sum_2)
+  done
 
-lemma det_kalman2_upright:
-  shows "det (kalman2 K_upright L_upright) = (-545000000) / 28744893"
-proof -
-  have L00: "L_upright$0$0 = 2000/333"
-    by (rule L_upright_00)
-  have L10: "L_upright$1$0 = -1000/333"
-    by (rule L_upright_10)
-  have KL00: "(K_upright ** L_upright)$0$0 = 2725000/12321"
-    by (rule K_upright_L_upright_00)
-  have KL10: "(K_upright ** L_upright)$1$0 = -3269455000/28744893"
-    by (rule K_upright_L_upright_10)
-  have two_eq_zero: "((2::2) = 0)" by simp
+(* The columns B, A B, A^2 B, A^3 B of the controllability matrix at the upright equilibrium,
+   with A = A_lin K_upright G_upright and B = B_lin L_upright, as exact rationals. *)
+definition AB_upright :: "real mat[4,1]" where
+  "AB_upright \<equiv> \<^bold>[[2000/333],
+    [- (1000/333)],
+    [- (500000/110889)],
+    [599900000/258704037]\<^bold>]"
 
-  have det_eq:
-    "det (kalman2 K_upright L_upright) =
-      (2000/333) * (-3269455000/28744893) - (2725000/12321) * (-1000/333)"
-    by (simp add: kalman2_def det_2 L00 L10 KL00 KL10 two_eq_zero algebra_simps)
+definition A2B_upright :: "real mat[4,1]" where
+  "A2B_upright \<equiv> \<^bold>[[- (500000/110889)],
+    [599900000/258704037],
+    [19346492725000/86148444321],
+    [- (23212143749455000/200984320600893)]\<^bold>]"
 
-  have det_val:
-    "(2000/333) * (-3269455000/28744893) - (2725000/12321) * (-1000/333) =
-      ((-545000000) / 28744893 :: real)"
-  proof -
-    let ?D = "(333::real) * 12321 * 28744893"
-    have Dnz: "?D \<noteq> 0" by simp
+definition A3B_upright :: "real mat[4,1]" where
+  "A3B_upright \<equiv> \<^bold>[[19346492725000/86148444321],
+    [- (23212143749455000/200984320600893)],
+    [- (22524515534861000000/66927778760097369)],
+    [27084204920063658500000/156142507847307161877]\<^bold>]"
 
-    have t1:
-      "?D * ((2000/333) * (-3269455000/28744893)) =
-        12321 * 2000 * (-3269455000)"
-      by (simp add: algebra_simps)
+definition C_upright :: "real mat[4,4]" where
+  "C_upright \<equiv> \<^bold>[[0, 2000/333, - (500000/110889), 19346492725000/86148444321],
+    [0, - (1000/333), 599900000/258704037, - (23212143749455000/200984320600893)],
+    [2000/333, - (500000/110889), 19346492725000/86148444321, - (22524515534861000000/66927778760097369)],
+    [- (1000/333), 599900000/258704037, - (23212143749455000/200984320600893), 27084204920063658500000/156142507847307161877]\<^bold>]"
 
-    have t2:
-      "?D * ((2725000/12321) * (-1000/333)) =
-        28744893 * 2725000 * (-1000)"
-      by (simp add: algebra_simps)
+(* C_upright_inv: the inverse of C_upright, computed outside Isabelle and checked below. *)
+definition C_upright_inv :: "real mat[4,4]" where
+  "C_upright_inv \<equiv> \<^bold>[[16016711/22846730, 16022711/11423365, 13733749327/2284673000, 5341340509/456934600],
+    [13701087327/2284673000, 5227037670529/448252842600, - (93320/2241264213), - (186640/2241264213)],
+    [- (3109889/22846730), - (31282137199/112063210650), - (1806036212297/11206321065000), - (1806036212297/5603160532500)],
+    [- (1812482037/11423365000), - (197646863033/622573392500), - (201386893/62257339250), - (201386893/31128669625)]\<^bold>]"
 
-    have t3:
-      "?D * ((-545000000) / 28744893) =
-        333 * 12321 * (-545000000)"
-      by (simp add: algebra_simps)
+lemma AB_upright: "A_lin K_upright G_upright ** B_lin L_upright = AB_upright"
+  unfolding AB_upright_def
+  apply (vector matrix_matrix_mult_def A_lin_def B_lin_def sum_4)
+  apply (intro allI)
+  subgoal for i
+    using exhaust_4[of i]
+    by (elim disjE; simp add: A_lin_def B_lin_def K_upright_def G_upright_def L_upright_def matrix_matrix_mult_def sum_4 sum_2 four_eq_zero one_eq_zero1)
+  done
 
-    have num:
-      "(12321::real) * 2000 * (-3269455000) - 28744893 * 2725000 * (-1000) =
-        333 * 12321 * (-545000000)"
-      by simp
+lemma A2B_upright: "A_lin K_upright G_upright ** AB_upright = A2B_upright"
+  unfolding A2B_upright_def
+  apply (vector matrix_matrix_mult_def A_lin_def AB_upright_def sum_4)
+  apply (intro allI)
+  subgoal for i
+    using exhaust_4[of i]
+    by (elim disjE; simp add: A_lin_def AB_upright_def K_upright_def G_upright_def matrix_matrix_mult_def sum_4 sum_2 four_eq_zero one_eq_zero1)
+  done
 
-    have eqD:
-      "?D * ((2000/333) * (-3269455000/28744893) - (2725000/12321) * (-1000/333)) =
-        ?D * ((-545000000) / 28744893)"
-      using t1 t2 t3 num
-      by (simp add: algebra_simps)
+lemma A3B_upright: "A_lin K_upright G_upright ** A2B_upright = A3B_upright"
+  unfolding A3B_upright_def
+  apply (vector matrix_matrix_mult_def A_lin_def A2B_upright_def sum_4)
+  apply (intro allI)
+  subgoal for i
+    using exhaust_4[of i]
+    by (elim disjE; simp add: A_lin_def A2B_upright_def K_upright_def G_upright_def matrix_matrix_mult_def sum_4 sum_2 four_eq_zero one_eq_zero1)
+  done
 
-    have diff_eq:
-      "?D * (((2000/333) * (-3269455000/28744893) - (2725000/12321) * (-1000/333))
-              - (-545000000) / 28744893) = (0::real)"
-      using eqD by (simp add: algebra_simps)
+lemma C_upright:
+  "controllability_matrix_4x1 (A_lin K_upright G_upright) (B_lin L_upright) = C_upright"
+  unfolding controllability_matrix_4x1_def Let_def AB_upright A2B_upright A3B_upright
+  by (simp add: C_upright_def B_lin_def L_upright_def AB_upright_def A2B_upright_def A3B_upright_def four_eq_zero one_eq_zero1)
 
-    have "((2000/333) * (-3269455000/28744893) - (2725000/12321) * (-1000/333))
-              - (-545000000::real) / 28744893 = 0"
-    proof -
-      from diff_eq Dnz show ?thesis
-        by (metis mult_eq_0_iff)
-    qed
+lemma C_upright_inverse: "C_upright_inv ** C_upright = mat 1"
+  apply (vector matrix_matrix_mult_def C_upright_def C_upright_inv_def mat_def sum_4)
+  apply (intro allI)
+  subgoal for i j
+    using exhaust_4[of i] exhaust_4[of j]
+    by (elim disjE; simp add: C_upright_def C_upright_inv_def matrix_matrix_mult_def sum_4 sum_2 four_eq_zero one_eq_zero1)
+  done
 
-    thus ?thesis by simp
-  qed
-
-  from det_eq det_val show ?thesis
-    by (simp only: det_eq det_val)
-qed
-
+(* A matrix with a left inverse has a non-zero determinant. *)
+lemma det_C_upright: "det C_upright \<noteq> 0"
+  using C_upright_inverse invertible_left_inverse invertible_det_nz by blast
 
 lemma acrobot_upright_controllable:
-  shows "is_controllable (A_lin K_upright)
+  shows "is_controllable (A_lin K_upright (- (M_mass_inv_upright ** damping_upright)))
     (B_lin_from_B_ctrl M_mass_inv_upright B_ctrl_upright)"
-proof -
-  have "det (kalman2 K_upright L_upright) \<noteq> 0"
-    by (simp add: det_kalman2_upright)
-  thus ?thesis
-    unfolding B_lin_from_B_ctrl_def L_upright_product[symmetric]
-    by (simp add: is_controllable_second_order_iff_kalman2)
-qed
+  unfolding B_lin_from_B_ctrl_def L_upright_product G_upright_product is_controllable_def C_upright
+  by (rule det_C_upright)
 
+(* The damping matrix of the theorem is the one of the generated model: damping_init holds at s. *)
 theorem acrobot_controllability_upward:
   fixes s :: 'st
   assumes "theta<s> = upward_equilibrium"
   assumes "theta'<s> = 0"
   assumes m_inv_upright: "M_mass_inv<s> = M_mass_inv_upright"
   assumes b_ctrl_upright: "B_ctrl<s> = B_ctrl_upright"
-  shows "is_controllable (A_lin K_upright) (B_lin_from_B_ctrl (M_mass_inv<s>) (B_ctrl<s>))"
+  assumes damping_generated: "damping_init s"
+  shows "is_controllable (A_lin K_upright (- (M_mass_inv<s> ** damping<s>)))
+    (B_lin_from_B_ctrl (M_mass_inv<s>) (B_ctrl<s>))"
 proof -
   show ?thesis
     using acrobot_upright_controllable
-    by (simp add: m_inv_upright b_ctrl_upright)
+    by (simp add: m_inv_upright b_ctrl_upright damping_of_generated_model[OF damping_generated])
 qed
 
 end
